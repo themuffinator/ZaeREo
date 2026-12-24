@@ -30,6 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Check out pinned vcpkg
+        timeout-minutes: 12
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           repository: microsoft/vcpkg
@@ -43,12 +44,14 @@ jobs:
           python-version: "3.11"
 
       - name: Bootstrap vcpkg
+        timeout-minutes: 12
         shell: pwsh
         run: |
           & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
           New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
 
       - name: Bootstrap dependencies
+        timeout-minutes: 25
         shell: pwsh
         run: ./tools/bootstrap.ps1
 

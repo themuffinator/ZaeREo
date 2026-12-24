@@ -36,6 +36,7 @@ jobs:
           "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-cache" >> $env:GITHUB_ENV
 
       - name: Install pinned vcpkg outside the worktree
+        timeout-minutes: 12
         shell: pwsh
         run: |
           $baseline = (Get-Content ./vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
