@@ -13,6 +13,10 @@ env:
   VCPKG_ROOT: ${{ github.workspace }}\_vcpkg
   VCPKG_DEFAULT_BINARY_CACHE: ${{ github.workspace }}\_vcpkg_cache
 
+concurrency:
+  group: ci-windows-${{ github.event_name }}-${{ (github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref_type == 'branch')) && github.ref || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: windows-2022
