@@ -20,10 +20,6 @@ defaults:
   run:
     shell: pwsh
 
-env:
-  VCPKG_ROOT: ${{ runner.temp }}\vcpkg
-  VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-cache
-
 jobs:
   validate_dispatch:
     runs-on: windows-2022
@@ -119,6 +115,11 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "commit=$commit" >> $env:GITHUB_OUTPUT
+
+      - name: Set vcpkg paths in the runner temp directory
+        run: |
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+          "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-cache" >> $env:GITHUB_ENV
 
       - name: Install exact vcpkg baseline outside the worktree
         shell: pwsh

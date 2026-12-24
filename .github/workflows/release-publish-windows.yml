@@ -39,8 +39,6 @@ defaults:
     shell: pwsh
 
 env:
-  VCPKG_ROOT: ${{ runner.temp }}\vcpkg
-  VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-cache
   VCPKG_DEFAULT_TRIPLET: x64-windows-static
 
 jobs:
@@ -78,6 +76,11 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v6.0.0
         with:
           python-version: "3.11"
+
+      - name: Set vcpkg paths in the runner temp directory
+        run: |
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+          "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-cache" >> $env:GITHUB_ENV
 
       - name: Bootstrap pinned vcpkg outside the worktree
         run: |
