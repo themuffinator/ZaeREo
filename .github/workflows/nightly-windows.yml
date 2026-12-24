@@ -1,8 +1,6 @@
 name: Nightly Windows local verification
 
 on:
-  schedule:
-    - cron: "23 3 * * *"
   workflow_dispatch:
 
 permissions:
@@ -11,10 +9,6 @@ permissions:
 concurrency:
   group: zaereo-nightly-windows
   cancel-in-progress: false
-
-env:
-  VCPKG_ROOT: ${{ runner.temp }}\vcpkg
-  VCPKG_DEFAULT_BINARY_CACHE: ${{ runner.temp }}\vcpkg-cache
 
 jobs:
   nightly:
@@ -34,6 +28,12 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v6.0.0
         with:
           python-version: "3.11"
+
+      - name: Set vcpkg paths in the runner temp directory
+        shell: pwsh
+        run: |
+          "VCPKG_ROOT=$env:RUNNER_TEMP\vcpkg" >> $env:GITHUB_ENV
+          "VCPKG_DEFAULT_BINARY_CACHE=$env:RUNNER_TEMP\vcpkg-cache" >> $env:GITHUB_ENV
 
       - name: Install pinned vcpkg outside the worktree
         shell: pwsh
