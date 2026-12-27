@@ -45,6 +45,31 @@ function Invoke-Python {
     }
 }
 
+function Get-ImportDestination {
+    param([string]$Root, [string]$Relative)
+    $target = Assert-ChildPath $Root (Join-Path $Root $Relative)
+    $parent = Split-Path -Parent $target
+    while ($parent -and $parent -ne $Root.TrimEnd("\", "/")) {
+        if (Test-Path -LiteralPath $parent) {
+            $item = Get-Item -LiteralPath $parent -Force
+            if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Expected a regular directory inside the importer kit: $parent"
+            }
+        }
+        $parent = Split-Path -Parent $parent
+    }
+    if (Test-Path -LiteralPath $target) {
+        $item = Get-Item -LiteralPath $target -Force
+        if ($item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Expected a regular file inside the importer kit: $target"
+        }
+        if (-not $Overwrite) {
+            throw "File already exists. Use a fresh extraction or pass -Overwrite for importer-managed files: $target"
+        }
+    }
+    return $target
+}
+
 $modPath = Get-FullPath $ModRoot (Get-Location).Path
 if (-not (Test-Path -LiteralPath $modPath -PathType Container)) {
     throw "ZaeREo directory does not exist: $modPath"
@@ -94,67 +119,49 @@ foreach ($tool in @($importTool, $materialTool, $pakTool, $validateTool)) {
     }
 }
 
-$workPath = Assert-ChildPath $modPath (Join-Path $modPath ".zaereo-import-work")
-$manifestPath = Assert-ChildPath $modPath (Join-Path $modPath ".zaereo-asset-manifest.json")
-$pakPath = Assert-ChildPath $modPath (Join-Path $modPath "pak1.pak")
-$verificationPak = Assert-ChildPath $modPath (Join-Path $modPath ".zaereo-pak1-verification.pak")
+$workPath = Assert-ChildPath $modPath (Join-Path $modPath (".zaereo-import-work-" + [guid]::NewGuid().ToString("N")))
+$raw = Join-Path $workPath "assets"
+$stage = Join-Path $workPath "zaereo"
+$manifestPath = Join-Path $stage ".zaereo-asset-manifest.json"
+$pakPath = Join-Path $stage "pak1.pak"
+$verificationPak = Join-Path $workPath "verification.pak"
+foreach ($name in @("pak0.pak", "mapdb.json")) {
+    if (-not (Test-Path -LiteralPath (Join-Path $modPath $name) -PathType Leaf)) {
+        throw "Extract the complete importer kit before running this tool. Missing $name."
+    }
+}
+$files = @("pak1.pak", ".zaereo-asset-manifest.json", "IMPORT-COMPLETE.txt")
+foreach ($name in $files) { [void](Get-ImportDestination $modPath $name) }
 
 Write-Host "Verifying the known Zaero retail PAK hashes before writing content..."
 Invoke-Python $importTool @(
     "--source", $legacyPath,
-    "--output", $workPath,
+    "--output", $raw,
     "--manifest", $manifestPath,
     "--dry-run"
 )
 
 if ($WhatIfPreference) {
     Write-Host "WhatIf plan: create a private import workspace below $modPath."
-    Write-Host "WhatIf plan: build deterministic pak1.pak with generated glow maps and copy nine required loose assets."
+    Write-Host "WhatIf plan: verify both PAKs, the map database and nine loose assets before installation."
     return
 }
 
-if (Test-Path -LiteralPath $pakPath -PathType Leaf) {
-    if (-not $Overwrite) {
-        throw "pak1.pak already exists. Pass -Overwrite to replace this importer-managed package."
-    }
-}
-if (Test-Path -LiteralPath $workPath) {
-    if (-not $Overwrite) {
-        throw "A prior private import workspace exists. Pass -Overwrite to remove only this importer-owned path: $workPath"
-    }
-    $workItem = Get-Item -LiteralPath $workPath -Force
-    if ($workItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw "Refusing to remove a reparse point: $workPath"
-    }
-    if ($PSCmdlet.ShouldProcess($workPath, "Remove prior private import workspace")) {
-        Remove-Item -LiteralPath $workPath -Recurse -Force
-    }
-}
-if (Test-Path -LiteralPath $verificationPak) {
-    throw "Refusing to overwrite unexpected verification scratch: $verificationPak"
-}
-
+if (-not $PSCmdlet.ShouldProcess($modPath, "Install hash-verified Zaero runtime content")) { return }
+New-Item -ItemType Directory -Path $workPath | Out-Null
 try {
-    if ($PSCmdlet.ShouldProcess($workPath, "Import hash-verified Zaero runtime content")) {
-        Invoke-Python $importTool @(
-            "--source", $legacyPath,
-            "--output", $workPath,
-            "--manifest", $manifestPath
-        )
-        Invoke-Python $validateTool @(
-            "--root", $workPath,
-            "--manifest", $manifestPath,
-            "--strict"
-        )
-    }
+    New-Item -ItemType Directory -Path $stage | Out-Null
+    Invoke-Python $importTool @("--source", $legacyPath, "--output", $raw, "--manifest", $manifestPath)
+    Invoke-Python $validateTool @("--root", $raw, "--manifest", $manifestPath, "--strict")
 
     $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
     $loosePaths = @($manifest.required_loose_paths)
     if ($loosePaths.Count -eq 0 -or @($loosePaths | Where-Object { $_ -isnot [string] }).Count -ne 0) {
         throw "Verified importer manifest has no valid required_loose_paths list."
     }
-    $pakArguments = @($workPath, $verificationPak)
+    $pakArguments = @($raw, $verificationPak)
     foreach ($relative in $loosePaths) {
+        [void](Get-ImportDestination $modPath $relative)
         $pakArguments += @("--exclude", [string]$relative)
     }
     Invoke-Python $pakTool $pakArguments
@@ -166,28 +173,30 @@ try {
         throw "Deterministic PAK verification failed: $firstHash != $secondHash"
     }
 
-    foreach ($relative in $loosePaths) {
-        $relativePath = ([string]$relative).Replace("/", [IO.Path]::DirectorySeparatorChar)
-        $source = Assert-ChildPath $workPath (Join-Path $workPath $relativePath)
-        $target = Assert-ChildPath $modPath (Join-Path $modPath $relativePath)
-        if ((Test-Path -LiteralPath $target) -and -not $Overwrite) {
-            throw "Loose runtime path already exists. Pass -Overwrite to replace importer-managed files: $target"
-        }
-        New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-        Copy-Item -LiteralPath $source -Destination $target -Force
+    foreach ($name in @("pak0.pak", "mapdb.json")) {
+        Copy-Item -LiteralPath (Join-Path $modPath $name) -Destination $stage
     }
+    foreach ($relative in $loosePaths) {
+        $source = Assert-ChildPath $raw (Join-Path $raw $relative)
+        $target = Assert-ChildPath $stage (Join-Path $stage $relative)
+        New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+        Copy-Item -LiteralPath $source -Destination $target
+    }
+    Invoke-Python $validateTool @("--stage", $stage, "--manifest", $manifestPath)
 
     @(
         "ZaeREo importer kit completed locally.",
         "Known Zaero retail PAK hashes: verified",
         "pak1.pak SHA-256: $($secondHash.ToLowerInvariant())",
         "Includes generated glow maps and Q2RE wheel icons. See LICENSE_SCOPE.md for terms."
-    ) | Set-Content -LiteralPath (Join-Path $modPath "IMPORT-COMPLETE.txt") -Encoding utf8
+    ) | Set-Content -LiteralPath (Join-Path $stage "IMPORT-COMPLETE.txt") -Encoding utf8
+    foreach ($name in ($loosePaths + $files)) {
+        $target = Get-ImportDestination $modPath $name
+        New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
+        Copy-Item -LiteralPath (Join-Path $stage $name) -Destination $target -Force:$Overwrite
+    }
 }
 finally {
-    if (Test-Path -LiteralPath $verificationPak -PathType Leaf) {
-        Remove-Item -LiteralPath $verificationPak -Force
-    }
     if (Test-Path -LiteralPath $workPath) {
         $workItem = Get-Item -LiteralPath $workPath -Force
         if ($workItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
@@ -197,6 +206,6 @@ finally {
     }
 }
 
-Write-Host "Local content import is complete: $pakPath"
+Write-Host "Zaero is ready in $modPath"
 Write-Host "SHA256 $($secondHash.ToLowerInvariant())"
-Write-Host "For any verified development/debug/validation launch, use the checkout's tools/run_game.ps1; do not bypass its window-before-mod/map safety check."
+Write-Host "Follow README.html to set the fnTech2 and Rerelease data paths, then run python .\play_fntech2.py from this folder."

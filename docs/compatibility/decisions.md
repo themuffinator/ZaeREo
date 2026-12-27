@@ -2235,6 +2235,12 @@ record.
   KEX keeps D-046's separate `-window` requirement. Existing imports can be
   staged without changing them. Rebuild both PAKs and keep player files.
   Stable publication still requires D-048 evidence and human approval.
+- **Importer kit** — The [completion script](../../tools/complete_importer_kit.ps1)
+  checks every destination and validates the assembled mod in a private
+  folder before copying any runtime files. Previously, a conflict on the last
+  loose file could leave a new PAK and a partial set of sprites. The installer
+  tests above cover that conflict, a failed stage check and a successful retry.
+  The completed kit uses the same fnTech2 launcher as the full package.
 
 ## Adding or superseding a decision
 

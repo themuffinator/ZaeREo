@@ -11,6 +11,67 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 required")
 class InstallerTests(unittest.TestCase):
+    def test_importer_preflights_every_loose_asset_and_validates_before_copy(self):
+        # Exercise the shipped script with a minimal two-file import. The last
+        # file conflicts, so touching even the first file would be a regression.
+        with tempfile.TemporaryDirectory() as temp:
+            mod = Path(temp) / "zaereo"
+            tools = mod / "tools"
+            tools.mkdir(parents=True)
+            script = tools / "complete_importer_kit.ps1"
+            shutil.copyfile(ROOT / "tools" / script.name, script)
+            (tools / "zaero_material_assets.py").touch()
+            (tools / "import_legacy_assets.py").write_text(
+                """import json, sys
+from pathlib import Path
+if "--dry-run" not in sys.argv:
+    root = Path(sys.argv[sys.argv.index("--output") + 1])
+    files = ["sprites/new.pcx", "video/intro.cin"]
+    for name in files:
+        (root/name).parent.mkdir(parents=True, exist_ok=True)
+        (root/name).write_bytes(b"imported")
+    Path(sys.argv[sys.argv.index("--manifest") + 1]).write_text(
+        json.dumps({"required_loose_paths": files}))
+""", encoding="utf-8")
+            (tools / "make_pak.py").write_text(
+                "from pathlib import Path\nimport sys\nPath(sys.argv[2]).write_bytes(b'PAK')\n",
+                encoding="utf-8",
+            )
+            validator = tools / "validate_runtime.py"
+            validator.write_text("import sys\nsys.exit(7 if '--stage' in sys.argv else 0)\n", encoding="utf-8")
+            (mod / "pak0.pak").touch()
+            (mod / "mapdb.json").touch()
+            intro = mod / "video/intro.cin"
+            intro.parent.mkdir()
+            intro.write_bytes(b"original")
+
+            def run(*args):
+                return subprocess.run(
+                    ["pwsh", "-NoProfile", "-File", str(script), "-ZaeroLegacyRoot", temp, *args],
+                    cwd=mod, capture_output=True, text=True, timeout=60,
+                )
+
+            conflict = run()
+            self.assertNotEqual(conflict.returncode, 0)
+            self.assertIn("already exists", conflict.stderr)
+            failed = run("-Overwrite")
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn("exit code 7", failed.stderr)
+            self.assertEqual(intro.read_bytes(), b"original")
+            for name in ("sprites", "pak1.pak", ".zaereo-asset-manifest.json", "IMPORT-COMPLETE.txt"):
+                self.assertFalse((mod / name).exists(), name)
+            self.assertFalse(list(mod.glob(".zaereo-import-work*")))
+
+            validator.write_text("# Accept this fixture\n", encoding="utf-8")
+            success = run("-Overwrite")
+            self.assertEqual(success.returncode, 0, success.stderr)
+            self.assertIn("play_fntech2.py", success.stdout)
+            self.assertEqual((mod / "pak1.pak").read_bytes(), b"PAK")
+            self.assertEqual(intro.read_bytes(), b"imported")
+            self.assertEqual((mod / "sprites/new.pcx").read_bytes(), b"imported")
+            self.assertTrue((mod / "IMPORT-COMPLETE.txt").is_file())
+            self.assertFalse(list(mod.glob(".zaereo-import-work*")))
+
     def test_safe_updates_preserve_saves_and_preflight_all_conflicts(self):
         # Exercise the real installer functions without bootstrapping an engine or compiler.
         script = r"""
