@@ -22,6 +22,7 @@ OUTPUTS = (
     ROOT / "editor" / "common" / "ZaeREo.fgd",
     ROOT / "editor" / "netradiant-custom" / "ZaeREo.fgd",
     ROOT / "editor" / "trenchbroom" / "ZaeREo.fgd",
+    ROOT / "editor" / "viberadiant" / "ZaeREo.fgd",
 )
 
 CLASSNAME_RE = re.compile(r"^[a-z][a-z0-9_]*$")

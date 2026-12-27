@@ -28,66 +28,57 @@
 <body>
 <main>
   <header>
-    <p class="muted">Unofficial Zaero port for Quake II Rerelease</p>
-    <h1>ZaeREo — Windows x64</h1>
-    <p class="status">Development build: compatibility is incomplete and this package is not a stable release.</p>
-    <p>Read <code>VERSION.txt</code>, <code>BUILD-METADATA.json</code>, and <code>MANIFEST.json</code> for the exact version, source commit, distribution mode, and payload hashes.</p>
-    <p class="muted">This checked-in file is the development template. A release candidate must render a version- and mode-specific README that removes inapplicable modes and commands.</p>
+    <p class="muted">Quake II Rerelease &nbsp; / &nbsp; Windows x64 &nbsp; / &nbsp; {{VERSION}}</p>
+    <h1>ZaeREo</h1>
+    <p>Team Evolve’s Zaero campaign for the Quake II Rerelease game API.</p>
+    <p class="status">Development build. Gameplay compatibility is incomplete.</p>
+    <p>{{PACKAGE}}</p>
   </header>
-
-  <section class="grid">
-    <article class="card">
-      <h2>Importer-kit mode</h2>
-      <p>When the independent code-rights gate permits it, this archive contains the game module and importer, but no Zaero maps or media. It is deliberately not playable until completed from your own legitimate Zaero installation.</p>
-      <pre><code>cd zaereo
-pwsh -File .\tools\complete_importer_kit.ps1 `
-  -ZaeroLegacyRoot "D:\Games\Zaero"</code></pre>
-      <p>The importer verifies the three known retail PAK SHA-256 hashes, downloads nothing, builds <code>pak1.pak</code> locally with generated glow maps, retains the nine required loose sprite/video files, and writes a local asset manifest plus <code>IMPORT-COMPLETE.txt</code>. The current importer kit does not combine a base map database: the source checkout provides a hash-pinned private <code>merge_mapdb.py</code> tool, but completion deliberately does not guess the supported Rerelease data-build hash or menu position. The import-ownership manifest remains roadmap work.</p>
-    </article>
-    <article class="card">
-      <h2>Local-full mode</h2>
-      <p>This mode is for private developer testing. It is produced only after the same retail-hash verification and contains locally imported commercial media.</p>
-      <p><strong>Do not redistribute a local-full archive—ever.</strong> This mode is permanently private and cannot be promoted or renamed into a public release, even if rights later change.</p>
-      <p class="muted">The current prototype packager still combines imported content into <code>pak0.pak</code>; it does not yet satisfy the target <code>pak0</code>/<code>pak1</code> ownership split described below and is development evidence only.</p>
-    </article>
-    <article class="card">
-      <h2>Asset-full mode</h2>
-      <p>This distinct public mode does not exist unless both code and media rights are affirmatively cleared. It must be built from reviewed distributable inputs, never from a user's local-full import.</p>
-    </article>
-  </section>
-
-  <section class="card" style="margin-top:16px">
-    <h2>Install and launch</h2>
+  <!-- importer-kit -->
+  <article class="card">
+    <h2>Complete your importer kit first</h2>
+    <p>This kit is not playable until completed with the files from an existing Zaero 1.1 installation.
+    Open PowerShell 7 in the extracted <code>zaereo</code> folder and run the command below.
+    Substitute the directory containing the three original Zaero PAKs.</p>
+    <pre>./tools/complete_importer_kit.ps1 -ZaeroLegacyRoot "D:\Games\Zaero"</pre>
+    <p>The importer checks the source files locally and builds <code>pak1.pak</code>.
+    Keep the seven sprite files and two movies it places outside the PAK.</p>
+  </article>
+  <!-- /importer-kit -->
+  <!-- local-full -->
+  <p class="status">Do not redistribute a local-full archive. It is a scratch build for local testing.</p>
+  <!-- /local-full -->
+  <article class="card">
+    <h2>Start a new campaign with fnTech2</h2>
     <ol>
-      <li>Verify the downloaded archive against its accompanying SHA-256 checksum file.</li>
-      <li>Install the top-level <code>zaereo/</code> directory under <code>%USERPROFILE%\Saved Games\Nightdive Studios\Quake II\</code>. Never extract it over <code>baseq2</code>.</li>
-      <li>If this is an importer kit, run the completion command above.</li>
-      <li>For development or validation, use the checkout's <code>tools/run_game.ps1</code> wrapper. It starts a visible windowed bootstrap and verifies its native window before selecting <code>zaereo</code> or a map; direct launch syntax is not validation evidence.</li>
+      <li>Extract the ZIP to a new writable folder outside both game installations. Keep the <code>zaereo</code> folder intact.</li>
+      <li>Close any running fnTech2 client. Open PowerShell in the extracted <code>zaereo</code> folder.</li>
+      <li>Set the two paths below to your fnTech2 x64 binary directory and your Quake II Rerelease data directory. The second folder must contain <code>baseq2</code>.</li>
+      <li>Run the launcher with Python 3.11 or newer.</li>
     </ol>
-    <p>A portable install beside the game is an explicit advanced override, not the default. The roadmap requires a packaged <code>tools/manage_install.ps1</code> to preview/install/repair/update/uninstall only manifest-owned bytes while preserving saves, local configuration, and import-owned output. That player manager is not implemented in the current development tree, so this template makes no managed-update claim until a rendered package actually contains and tests it. Never delete the whole directory as an update shortcut.</p>
-  </section>
-
+    <pre>$env:FNTECH2_BIN = "D:\Games\fnTech2"
+$env:Q2RERELEASE_ENGINE_ROOT = "D:\Games\Quake II\rerelease"
+python .\play_fntech2.py</pre>
+    <p>Leave the launcher open while you play. It starts fnTech2 in a window and checks that window before selecting Zaero.
+    Add <code>--skip-intro</code> to go straight to Outer Perimeter. Choose difficulty with <code>--skill 0</code> through <code>--skill 3</code>. The default is 1.</p>
+  </article>
   <section class="grid">
     <article class="card">
-      <h2>Expected core files</h2>
-      <pre><code>zaereo/
-  game_x64.dll
-  pak0.pak
-  README.html
-  VERSION.txt
-  BUILD-METADATA.json
-  MANIFEST.json
-  LICENSE.txt
-  LICENSE_SCOPE.md
-  THIRD_PARTY_NOTICES.md</code></pre>
-      <p>Importer kits also contain <code>IMPORT_ASSETS.txt</code> and <code>tools/</code>. The current completion tool writes local effective media plus generated glow maps to <code>pak1.pak</code>, the nine verified loose files, <code>.zaereo-asset-manifest.json</code>, and <code>IMPORT-COMPLETE.txt</code>. Project-owned material descriptors remain in <code>pak0.pak</code>. An install manager and import-ownership manifest are planned; this template must not claim either exists. Asset-full media, if ever cleared, is package-owned instead.</p>
+      <h2>Controls and saves</h2>
+      <p>Open the in-game menu to load a save. Back up <code>zaereo/save</code> before upgrading.
+      Development builds may change the save format.</p>
+      <p>The weapon and item wheels use Zaero’s original artwork. The optional <code>exec zaero.cfg</code>
+      command defines aliases without changing your bindings.</p>
     </article>
     <article class="card">
-      <h2>Support evidence</h2>
-      <p>When reporting a defect, include the exact version and commit, map, skill, single-player/co-op/deathmatch mode, reproduction steps, save if safe, and logs. Do not attach original Zaero media.</p>
-      <p>This project is not affiliated with or endorsed by id Software, Bethesda, Nightdive, or Zaero's original publisher/rightsholders. Code licensing, exact component scope, corresponding-source obligations, and media provenance are documented in the bundled notices, <code>LICENSE_SCOPE.md</code>, manifest, and SBOM.</p>
+      <h2>When reporting a problem</h2>
+      <p>Include the map, difficulty, mode, steps to reproduce and the source commit from <code>VERSION.txt</code>.
+      Check <code>play-fntech2.log</code> beside the mod folder for startup errors.</p>
+      <p>For KEX diagnostics, contributors can use <code>tools/run_game.ps1</code> from the source tree.</p>
     </article>
   </section>
+  <p class="muted">Unofficial port by ZaeREo contributors. Original mission pack by Team Evolve.
+  Quake II by id Software. See LICENSE.txt, LICENSE_SCOPE.md and THIRD_PARTY_NOTICES.md.</p>
 </main>
 </body>
 </html>

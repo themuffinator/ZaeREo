@@ -69,8 +69,8 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
-          # asset-full bundles the GPL Zaero media, which is tracked via Git LFS.
-          lfs: ${{ inputs.mode == 'asset-full' }}
+          # Both modes run the same inventory tests. Only asset-full stages media.
+          lfs: true
 
       - name: Set up Python
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v6.0.0

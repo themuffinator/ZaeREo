@@ -33,6 +33,8 @@ from zaero_material_assets import (
     AssetGenerationError,
     GeneratedAsset,
     generate_glow_assets,
+    generate_wheel_assets,
+    WHEEL_ICONS,
     is_glow_source_path,
 )
 
@@ -71,6 +73,8 @@ def excluded_reason(path: str) -> str | None:
         return "legacy configuration would replace or unbind Rerelease settings"
     if name.endswith((".dll", ".so", ".dylib")):
         return "legacy native game binary is incompatible with Quake II Rerelease"
+    if name.endswith(".log"):
+        return "transfer and diagnostic logs are not runtime content"
     if name.endswith(".dm2") or (parts and parts[0] == "demos"):
         return "legacy protocol demo is not Rerelease runtime content"
     if name.endswith(".ssv") or (parts and parts[0] == "save"):
@@ -278,8 +282,12 @@ def collect_import_plan(
     try:
         glow_sources = _collect_glow_source_bytes(assets)
         generated_assets, _ = generate_glow_assets(glow_sources)
+        wheel_paths = {f"pics/{icon}.pcx" for icon in WHEEL_ICONS}
+        generated_assets.extend(generate_wheel_assets({
+            item.path: b"".join(item.chunks()) for item in assets if item.path in wheel_paths
+        }))
     except AssetGenerationError as exc:
-        raise ImportError(f"Could not generate Rerelease glow maps: {exc}") from exc
+        raise ImportError(f"Could not generate Rerelease assets: {exc}") from exc
     for generated_asset in generated_assets:
         _insert_generated_asset(merged, generated_asset)
 

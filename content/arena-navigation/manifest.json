@@ -1,0 +1,26 @@
+{
+  "zdm1": {
+    "sha256": "4e6b109942fe12ca804d82bba8b774887385b8de520b7448432118b3e4715578",
+    "size": 144288
+  },
+  "zdm2": {
+    "sha256": "225613d169942a0dbee125e3986d41d09b38c7dddf8ba474c93bf59b1bc7cc61",
+    "size": 81652
+  },
+  "zdm3": {
+    "sha256": "f63f05c800d495c3704ea3d6ce63f22d91f8bb28ddc5dda728bb434920efe158",
+    "size": 73996
+  },
+  "zdm4": {
+    "sha256": "a4ba34304d902f1630c3fd44cfbfb90a313f1b7eecec7593653c8cde4fa4a95c",
+    "size": 77054
+  },
+  "zdm5": {
+    "sha256": "0d8b0012355c17df725701b95ce60b56725937295a08a34307140e05acfe38c3",
+    "size": 108274
+  },
+  "zdm6": {
+    "sha256": "1950c208e7f43aa26a9feb9ade8da005e68fb1d1fde6304e13bfb363455c9831",
+    "size": 175302
+  }
+}

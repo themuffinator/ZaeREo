@@ -1224,6 +1224,13 @@ static const char *G_ZaeroMapperSignature(const char *entities)
 static zaero_mapper_classification_t G_ClassifyZaeroMapperContract(const char *mapname, const char *entities,
 	const zaero_sha256_t &entity_hash)
 {
+	// fnTech2 calls SpawnEntities for movie and end-card transitions too.
+	// An empty presentation scene has no worldspawn or mapper contract.
+	const char *extension = strrchr(mapname, '.');
+	if ((!entities || !*entities) && extension &&
+		(!Q_strcasecmp(extension, ".cin") || !Q_strcasecmp(extension, ".pcx")))
+		return { false, zaero_mapper_contract_reason_t::none };
+
 	switch (G_ParseZaeroMapperMetadata(entities))
 	{
 	case zaero_mapper_metadata_t::enabled:

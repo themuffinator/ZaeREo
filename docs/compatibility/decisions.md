@@ -2190,6 +2190,50 @@ record.
   and install/update ownership tests proving generated import assets are kept
   separate from project assets.
 
+## D-050 — full Windows package and fnTech2 validation
+
+- **Status and owner** — Active, 2026-12-27, content and runtime maintainers.
+- **Context** — REBLIVION at `8526c56` demonstrated LFS-backed media,
+  a discoverable episode, native wheel pairs, bot graphs and three editor
+  packs. ZaeREo's development flow still depended on a local import and
+  tested only the importer kit in the packaging workflows.
+- **Decision** — Use the tracked, hash-verified Zaero 1.1 bundle by default.
+  Keep D-047's two ownership layers. A single loose database makes it easy
+  to discover the mod and avoids disagreement with a second copy inside a
+  PAK. The original authored music values still use the base game under
+  D-010. D-049's glow maps and 18 wheel images live with the original media
+  in the import layer. The importer and the tracked tree produce the same
+  runtime files. Exclude the obsolete FTP log even from older imports.
+- **Compatibility** — The original HUD icons remain unchanged. The wheel
+  uses two transparent 24×24 states for each of the nine item images. This
+  presentation adaptation changes no inventory, binding or weapon-selection
+  rules. A new campaign clears inherited start items. The three intro movies
+  still lead to `zbase1`. Empty `.cin` and `.pcx` scenes have no mapper
+  contract, so the classifier skips their metadata diagnostic. Real maps
+  still require the same identity, signature or explicit opt-in.
+- **Optional features** — Keep generated navigation separate from the 1.0
+  behavior baseline under D-013. The [generator](../../tools/generate_arena_navigation.py)
+  uses the external REBLIVION NAV3 tool at revision
+  `1440567dc63f7be0eda579b064ed722f52182bfa`. It applies the engine's
+  zero-height lift default on zdm2 and adds ladder approaches on zdm2 and
+  zdm5. Validate the graphs before enabling bots on those six arenas.
+  [Editor packaging](../../tools/package_editors.py) derives the base FGD
+  from this tree's registered Quake II annotations and the BSP key inventory.
+  No editor pack changes the runtime.
+- **Alternatives** — A single flattened PAK would obscure ownership. A stock
+  map database or unrelated starting inventory would bind the package to a
+  particular retail build or change the difficulty. The mod supplies its
+  own database and uses the original entry route.
+- **Verification and migration** — [Package checks](../../tests/content/test_full_package.py),
+  [launcher tests](../../tests/runtime/test_fntech2.py) and
+  [installer tests](../../tests/runtime/test_managed_install.py) cover the
+  new surfaces. The [fnTech2 runs](map-matrix.md) exercise its API 2023
+  profile. This engine uses `vid_fullscreen 0` before startup. The launcher
+  observes a captioned, non-popup window before it supplies any mod command.
+  KEX keeps D-046's separate `-window` requirement. Existing imports can be
+  staged without changing them. Rebuild both PAKs and keep player files.
+  Stable publication still requires D-048 evidence and human approval.
+
 ## Adding or superseding a decision
 
 A new record must state status, date, owner, context, decision, alternatives,

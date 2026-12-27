@@ -44,14 +44,18 @@ jobs:
     needs: validate_dispatch
     runs-on: windows-2022
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asset-full, importer-kit]
     steps:
-      - name: Check out requested tag without proprietary content
+      - name: Check out requested tag with the tracked LFS content
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: refs/tags/${{ needs.validate_dispatch.outputs.stable_tag }}
           fetch-depth: 0
           fetch-tags: true
-          lfs: false
+          lfs: true
           persist-credentials: false
 
       - name: Set up Python
@@ -103,7 +107,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Distribution policy validation failed.' }
           $readinessPath = Join-Path $env:GITHUB_WORKSPACE 'dist\release-readiness.json'
           & python ./tools/release_readiness.py `
-            --mode importer-kit `
+            --mode ${{ matrix.mode }} `
             --channel gameplay-release-assets `
             --profile playable-stable `
             --output $readinessPath `
@@ -145,9 +149,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'vcpkg bootstrap failed.' }
           New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
 
-      - name: Build, validate, and package importer-only stable candidate
+      - name: Build the verified stable candidate
         id: package
-        run: ./tools/package_windows.ps1 -DistributionMode importer-kit -ArtifactLabel "${{ steps.identity.outputs.tag }}" -IncludeSymbols
+        run: ./tools/package_windows.ps1 -DistributionMode ${{ matrix.mode }} -ArtifactLabel "${{ steps.identity.outputs.tag }}" -IncludeSymbols
 
       - name: Verify package identity and keep it runner-local
         env:
@@ -172,7 +176,7 @@ jobs:
           }
           if ($env:PACKAGE_VERSION -ne $env:EXPECTED_VERSION -or
               $env:PACKAGE_COMMIT -ne $env:EXPECTED_COMMIT -or
-              $env:PACKAGE_MODE -ne 'importer-kit') {
+              $env:PACKAGE_MODE -ne '${{ matrix.mode }}') {
             throw 'Packager output identity does not match the verified stable ref.'
           }
           $archiveHash = (Get-FileHash -LiteralPath $env:ARCHIVE_PATH -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -186,7 +190,7 @@ jobs:
           $manifest = Get-Content -LiteralPath $env:MANIFEST_PATH -Raw | ConvertFrom-Json
           if ($manifest.version -ne $env:EXPECTED_VERSION -or
               $manifest.source_commit -ne $env:EXPECTED_COMMIT -or
-              $manifest.distribution_mode -ne 'importer-kit') {
+              $manifest.distribution_mode -ne '${{ matrix.mode }}') {
             throw 'External package manifest does not match the verified stable ref.'
           }
           Write-Host 'Stable candidate verified locally. Phase-0 containment remains active: no artifact, cache, tag, draft, or release is published.'

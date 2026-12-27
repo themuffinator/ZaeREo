@@ -32,7 +32,11 @@ class RepositoryScaffoldTests(unittest.TestCase):
         self.assertEqual(launch["version"], "0.2.0")
         self.assertTrue(launch["configurations"])
 
-        configuration = launch["configurations"][0]
+        launcher, configuration = launch["configurations"]
+        self.assertEqual(launcher["program"], "pwsh.exe")
+        self.assertIn(r"${workspaceFolder}\tools\run_fntech2.ps1", launcher["args"])
+        self.assertEqual(launcher["preLaunchTask"], "ZaeREo: Build fnTech2 test package")
+        self.assertNotIn("+game", launcher["args"])
         self.assertEqual(configuration["type"], "cppvsdbg")
         self.assertEqual(configuration["program"], "pwsh.exe")
         self.assertEqual(configuration["cwd"], "${workspaceFolder}")

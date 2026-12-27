@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<game type="q2" name="ZaeREo"
+  engineWin32="fntech2.exe" baseGame="baseq2" baseGameName="Quake II Rerelease"
+  knownMods="zaereo" knownModNames="ZaeREo" defaultGameName="zaereo"
+  detectFiles="zaereo/game_x64.dll,zaereo/pak0.pak,zaereo/pak1.pak"
+  defaultScale="1.0" noPatch="1" noBspMonitor="1" archiveTypes="pak"
+  textureTypes="wal pcx tga png" modelTypes="md2" mapTypes="mapq2"
+  shaders="quake3" shaderPath="scripts" entityClass="quake3" entityClassType="fgd"
+  entities="quake3" brushTypes="quake2" patchTypes="quake3"
+  siFlags="true" surf1="light" surf2="slick" surf3="sky" surf4="warp"
+  surf5="trans33" surf6="trans66" surf7="flow" surf8="nodraw" surf9="hint" surf10="skip"
+  cont1="solid" cont2="window" cont3="aux" cont4="lava" cont5="slime" cont6="water"
+  cont7="mist" cont17="playerclip" cont18="monsterclip" cont19="current_0"
+  cont20="current_90" cont21="current_180" cont22="current_270" cont23="current_up"
+  cont24="current_down" cont25="origin" cont26="monster" cont27="corpse"
+  cont28="detail" cont29="translucent" cont30="ladder" />

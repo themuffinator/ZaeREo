@@ -25,6 +25,8 @@ class PackScaffoldingTests(unittest.TestCase):
     def test_start_chain_uses_rerelease_gamemap(self) -> None:
         start = (PACK / "zaerostart.cfg").read_text(encoding="utf-8")
         self.assertIn('gamemap "*elogo.cin+intro.cin+zlogo.cin+zbase1"', start)
+        self.assertNotIn("loading", start.splitlines())
+        self.assertIn('set g_start_items ""', start)
         self.assertNotIn("unbindall", start.casefold())
 
     def test_optional_config_does_not_run_binding_aliases(self) -> None:

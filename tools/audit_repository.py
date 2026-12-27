@@ -150,6 +150,34 @@ def _tree_digest(records: Iterable[dict[str, object]]) -> str:
     return digest.hexdigest()
 
 
+def reviewed_media(root: Path) -> dict[str, tuple[int, str]]:
+    """Permit only individually identified runtime media at the reviewed paths."""
+    approved: dict[str, tuple[int, str]] = {}
+    manifest = root / "content/zaero-asset-manifest.json"
+    if manifest.is_file() and not manifest.is_symlink():
+        from prepare_content import original_assets
+        from zaero_material_assets import WHEEL_ICONS
+
+        originals = original_assets()
+        wheels = {f"pics/wheel/{key}{suffix}.png": f"generated:wheel:pics/{key}.pcx"
+                  for key in WHEEL_ICONS for suffix in ("", "_selected")}
+        data = json.loads(manifest.read_text(encoding="utf-8"))
+        for row in data["assets"]:
+            name = row["path"]
+            identity = (row["size"], row["sha256"])
+            if originals.get(name) == identity or wheels.get(name) == row["source"] or (
+                name.endswith("_glow.png") and row["source"].startswith("generated:glowmap:")
+            ):
+                approved["content/zaero/" + name] = identity
+    overlay = root / "content/arena-navigation/manifest.json"
+    if overlay.is_file() and not overlay.is_symlink():
+        graphs = json.loads(overlay.read_text(encoding="utf-8"))
+        for key, row in graphs.items():
+            if re.fullmatch(r"zdm[1-6]", key):
+                approved[f"content/arena-navigation/{key}.nav"] = (row["size"], row["sha256"])
+    return approved
+
+
 def audit_paths(
     root: Path,
     relative_paths: Sequence[str],
@@ -159,6 +187,7 @@ def audit_paths(
     root = root.resolve()
     records: list[dict[str, object]] = []
     violations: list[dict[str, str]] = []
+    approved = reviewed_media(root)
 
     for raw_relative in sorted(set(relative_paths), key=lambda value: value.encode("utf-8")):
         normalized = raw_relative.replace("\\", "/")
@@ -194,6 +223,15 @@ def audit_paths(
         suffix = path.suffix.lower()
         basename = path.name.lower()
         size = path.stat().st_size
+        sha256 = _sha256(path)
+        records.append({"path": normalized, "sha256": sha256, "size": size})
+        if normalized in approved:
+            if approved[normalized] == (size, sha256):
+                continue
+            violations.append({
+                "code": "media-mismatch", "path": normalized,
+                "detail": "bytes differ from the approved asset identity; check Git LFS",
+            })
 
         if lower_parts & FORBIDDEN_DIRECTORIES:
             violations.append(
@@ -201,7 +239,7 @@ def audit_paths(
             )
         if suffix in FORBIDDEN_SUFFIXES:
             violations.append(
-                {"code": "forbidden-binary", "path": normalized, "detail": f"{suffix} is not permitted before rights review"}
+                {"code": "forbidden-binary", "path": normalized, "detail": f"{suffix} is outside the reviewed media inventory"}
             )
         if basename in FORBIDDEN_BASENAMES or (basename.startswith(".env.") and basename != ".env.example"):
             violations.append(
@@ -211,9 +249,6 @@ def audit_paths(
             violations.append(
                 {"code": "oversized-file", "path": normalized, "detail": f"file exceeds {MAX_CANDIDATE_BYTES} bytes"}
             )
-
-        sha256 = _sha256(path)
-        records.append({"path": normalized, "sha256": sha256, "size": size})
 
         with path.open("rb") as stream:
             sample = stream.read(MAX_CANDIDATE_BYTES)

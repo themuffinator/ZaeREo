@@ -214,21 +214,33 @@ function Test-ZaeREoProgramRoot {
     return $false
 }
 
+function Resolve-ZaeREoEngineRoot {
+    param([string]$WorkspacePath, [object]$Configuration, [string]$EngineRoot = "")
+
+    $enginePath = Resolve-ZaeREoPath `
+        -ExplicitValue $EngineRoot `
+        -EnvironmentNames @("Q2RERELEASE_ENGINE_ROOT") `
+        -LegacyEnvironmentNames @("Q2RERELEASE_ROOT") `
+        -Configuration $Configuration `
+        -ConfigurationNames @("q2RereleaseEngineRoot") `
+        -LegacyConfigurationNames @("q2RereleaseRoot") `
+        -WorkspacePath $WorkspacePath `
+        -Discovery { Find-ZaeREoRereleaseRoot } `
+        -Description "read-only Quake II Rerelease engine/data root"
+    return $enginePath
+}
+
 function Resolve-ZaeREoInstallRoots {
     param(
         [Parameter(Mandatory = $true)][string]$WorkspacePath,
         [object]$Configuration,
         [string]$EngineRoot = "",
         [string]$UserRoot = "",
-        [string]$GameRoot = "",
-        [switch]$IntoGameDir
+        [string]$GameRoot = ""
     )
 
     if ($GameRoot.Trim() -and $UserRoot.Trim()) {
         throw "-GameRoot is an explicit portable/developer override and cannot be combined with -UserRoot."
-    }
-    if ($IntoGameDir -and ($GameRoot.Trim() -or $UserRoot.Trim())) {
-        throw "-IntoGameDir installs into the resolved engine/game root and cannot be combined with -GameRoot or -UserRoot."
     }
 
     $portableOverride = [bool]$GameRoot.Trim()
@@ -247,35 +259,15 @@ function Resolve-ZaeREoInstallRoots {
         Write-Warning "Using explicit -GameRoot portable/developer override; the supported default is the per-user Saved Games root."
     }
     else {
-        $enginePath = Resolve-ZaeREoPath `
-            -ExplicitValue $EngineRoot `
-            -EnvironmentNames @("Q2RERELEASE_ENGINE_ROOT") `
-            -LegacyEnvironmentNames @("Q2RERELEASE_ROOT") `
+        $enginePath = Resolve-ZaeREoEngineRoot -WorkspacePath $WorkspacePath -Configuration $Configuration -EngineRoot $EngineRoot
+        $userRootPath = Resolve-ZaeREoPath `
+            -ExplicitValue $UserRoot `
+            -EnvironmentNames @("Q2RERELEASE_USER_ROOT") `
             -Configuration $Configuration `
-            -ConfigurationNames @("q2RereleaseEngineRoot") `
-            -LegacyConfigurationNames @("q2RereleaseRoot") `
+            -ConfigurationNames @("q2RereleaseUserRoot") `
             -WorkspacePath $WorkspacePath `
-            -Discovery { Find-ZaeREoRereleaseRoot } `
-            -Description "read-only Quake II Rerelease engine/data root"
-        if ($IntoGameDir) {
-            # Explicit opt-in: install beside baseq2 in the resolved Rerelease
-            # game directory (e.g. a Steam install) instead of the per-user root.
-            # This intentionally writes under the game root, so bypass the
-            # program-root guard below the same way an explicit -GameRoot does.
-            $userRootPath = $enginePath
-            $portableOverride = $true
-            Write-Warning "Installing into the resolved Rerelease game directory (beside baseq2); this writes under the game root."
-        }
-        else {
-            $userRootPath = Resolve-ZaeREoPath `
-                -ExplicitValue $UserRoot `
-                -EnvironmentNames @("Q2RERELEASE_USER_ROOT") `
-                -Configuration $Configuration `
-                -ConfigurationNames @("q2RereleaseUserRoot") `
-                -WorkspacePath $WorkspacePath `
-                -Discovery { Get-ZaeREoDefaultUserRoot } `
-                -Description "writable Quake II Rerelease user-data root"
-        }
+            -Discovery { Get-ZaeREoDefaultUserRoot } `
+            -Description "writable Quake II Rerelease user-data root"
     }
 
     if (-not $enginePath -or -not (Test-Path -LiteralPath $enginePath -PathType Container) -or

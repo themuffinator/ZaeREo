@@ -10,12 +10,11 @@ Compatibility work follows this order:
 5. improve defects or presentation only through a recorded decision.
 
 The detailed authority is [docs/ZAERO_PORT_ROADMAP.md](docs/ZAERO_PORT_ROADMAP.md).
-The repository has a compiling early integration DLL but is still pre-playable.
-`zbase1`, `zdef1`, and `zboss` have passed only bounded legacy single-stage
-DLL-load/map-spawn/client-entry/shutdown smokes. Those reports predate the
-two-stage window-before-mod/map protocol and must be rerun before they count as
-launch-safety evidence; no supplied map has passed completion or
-gameplay-compatibility verification. Do not describe planned or static-only
+The fnTech2 q2re profile has exercised direct entry, saves and reloads on all
+14 campaign maps and all difficulties. See docs/compatibility/map-matrix.md for
+the evidence and limits. Legacy one-stage KEX reports must be rerun before they count as
+launch-safety evidence. No map has passed a full gameplay-completion review.
+Do not describe planned or static-only
 behavior as live-compatible.
 
 ## Normal workflow
@@ -35,7 +34,13 @@ warning-only aliases for the read-only engine/data root, never for a writable
 install destination. Bootstrap and build both accept `-VcpkgRoot` and otherwise
 resolve `VCPKG_ROOT`, `vcpkgRoot`, or a `vcpkg` command on `PATH` in that order.
 
-The intended command loop is:
+For the full Windows package, use `git lfs pull`, `python tools/prepare_content.py`
+and `./tools/package_windows.ps1`. Run `./tools/run_fntech2.ps1 -Archive <ZIP>`
+for windowed fnTech2 checks. Set `FNTECH2_BIN` or `fnTech2Bin` when the x64
+binary directory cannot be discovered. fnTech2 uses `vid_fullscreen 0` before
+window creation and the same window-before-mod rule. KEX still needs `-window`.
+
+For the optional local import and KEX development install, use:
 
 ~~~powershell
 ./tools/bootstrap.ps1 -VcpkgRoot "C:\path\to\vcpkg"

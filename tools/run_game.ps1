@@ -435,10 +435,14 @@ public static class ZaeREoWindowProbe
         Thread.Sleep(150);
         foreach (char character in command)
         {
+            if (GetForegroundWindow() != hWnd || !IsWindowed(GetStyle(hWnd)))
+                return ConsoleCommandFailed("target-changed-during-command");
             if (!SendConsoleCharacter(character))
                 return ConsoleCommandFailed("character-send-failed");
             Thread.Sleep(5);
         }
+        if (GetForegroundWindow() != hWnd || !IsWindowed(GetStyle(hWnd)))
+            return ConsoleCommandFailed("target-changed-before-submit");
         if (!SendPhysicalKey((ushort)VK_RETURN))
             return ConsoleCommandFailed("return-send-failed");
         LastConsoleCommandStatus = "input-submitted";

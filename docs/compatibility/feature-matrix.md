@@ -24,6 +24,20 @@ Statuses are NOT STARTED, IN PROGRESS, IMPLEMENTED, VERIFIED, or DEFERRED:
 The planning audit proves scope only. A source link or static test alone is not
 runtime verification.
 
+## Windows package and fnTech2 evidence
+
+[D-050](decisions.md) records how this build extends the earlier integration
+rows. The [map ledger](map-matrix.md) separates starts from progression.
+
+| Rows | Disposition | Implementation and evidence | Status |
+| --- | --- | --- | --- |
+| SYS-005 | FIX | [Movie handoff](../../pack/zaerostart.cfg) enters zbase1 through all three movies. The [empty-scene guard](../../src/g_spawn.cpp) leaves invalid map metadata disabled. Ending still open. | IN PROGRESS |
+| SYS-007, SYS-008, SYS-010, SYS-011 | PARITY | [fnTech2 checks](../../tools/run_fntech2.py) cover direct entry, JSON saves, reloads and dedicated map loads. No route or multiplayer completion claim. | IN PROGRESS |
+| SYS-013 | ADAPT | [Nine native wheel pairs](../../tools/zaero_material_assets.py) preserve the original HUD. Both wheels rendered in fnTech2. Split-screen behavior remains open. | IN PROGRESS |
+| SYS-014 | ADAPT | [Optional arena graphs](../../tools/arena_navigation.py) and two bot entries per arena. Tactical quality remains open under D-013. | IMPLEMENTED |
+| SYS-016, SYS-017 | ADAPT | [Full content](../../tools/prepare_content.py), one loose database, [managed installs](../../tests/runtime/test_managed_install.py) and [package tests](../../tests/content/test_full_package.py). | IMPLEMENTED |
+| SYS-021 | ADAPT | [Window gate](../../tools/play_fntech2.py) and [failure tests](../../tests/runtime/test_fntech2.py) cover fnTech2. KEX remains a separate gate. | IMPLEMENTED |
+
 ## Map, spawn, physics, and scripting
 
 | ID | Surface and required result | Disposition | Phase | Owner | Implementation | Planned proof | Status |

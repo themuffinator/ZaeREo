@@ -2,6 +2,28 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "ZaeREo: Verify a campaign map with fnTech2",
+      "type": "cppvsdbg",
+      "request": "launch",
+      "program": "pwsh.exe",
+      "cwd": "${workspaceFolder}",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${workspaceFolder}\\tools\\run_fntech2.ps1",
+        "-Archive",
+        "${workspaceFolder}\\dist\\zaereo-windows-x64-fntech2-dev-arenas.zip",
+        "-Mode",
+        "sp",
+        "-Map",
+        "${input:zaereoRuntimeMap}"
+      ],
+      "stopAtEntry": false,
+      "console": "integratedTerminal",
+      "internalConsoleOptions": "neverOpen",
+      "preLaunchTask": "ZaeREo: Build fnTech2 test package"
+    },
+    {
       "name": "ZaeREo: Run verified windowed runtime smoke",
       "type": "cppvsdbg",
       "request": "launch",

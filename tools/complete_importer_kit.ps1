@@ -181,7 +181,7 @@ try {
         "ZaeREo importer kit completed locally.",
         "Known Zaero retail PAK hashes: verified",
         "pak1.pak SHA-256: $($secondHash.ToLowerInvariant())",
-        "Generated glow maps are private local output and must not be committed or redistributed without permission."
+        "Includes generated glow maps and Q2RE wheel icons. See LICENSE_SCOPE.md for terms."
     ) | Set-Content -LiteralPath (Join-Path $modPath "IMPORT-COMPLETE.txt") -Encoding utf8
 }
 finally {

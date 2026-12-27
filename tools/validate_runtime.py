@@ -299,6 +299,9 @@ def validate_stage(
     all_layers: dict[str, RuntimeAsset] = {}
     _merge_stage_assets(all_layers, project_assets, owner="project pak0.pak")
     _merge_stage_assets(all_layers, imported_assets, owner="importer pak1.pak")
+    database = _stage_loose_asset(stage, "mapdb.json")
+    _merge_stage_assets(all_layers, {"mapdb.json": database}, owner="loose project map database")
+    validate_runtime(project_assets)
 
     imported_runtime = dict(imported_assets)
     loose_paths = manifest.get("required_loose_paths")
@@ -318,7 +321,7 @@ def validate_stage(
 
     result = validate_runtime(imported_runtime, manifest=manifest, strict=True)
     return {
-        "project_assets": len(project_assets),
+        "project_assets": len(project_assets) + 1,
         "imported_assets": result["assets"],
         "generated_assets": generated_assets,
         "manifest_verified": result["manifest_verified"],

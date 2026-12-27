@@ -5,6 +5,16 @@
 - Audit date: 2026-07-13
 - Runtime implementation: **in progress; see per-row evidence**
 
+## Editor and runtime coverage, 2026-12-27
+
+[The editor kit](../../editor/README.md) supplies 257 registered base definitions
+and all 34 Zaero definitions. [Packaging tests](../../tests/content/test_full_package.py)
+compare these classnames to the 132 used by the maps. The custom schema keeps
+its exact key, flag and model spellings. The fnTech2 save checks confirm a
+live player and the map's saved entity identity, not individual trigger or
+AI behavior. See the [map notes](map-matrix.md) for spawn warnings. Empty
+cinematic scenes carry no mapper contract under [D-050](decisions.md).
+
 The BSPs contain 14,933 entity records and 132 distinct exact classnames. The
 Rerelease baseline recognizes 105 of those names; the first table locks the 27
 map-facing names that require Zaero implementations. Counts below are literal

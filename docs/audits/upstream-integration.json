@@ -8,8 +8,8 @@
   },
   "current": {
     "file_count": 180,
-    "total_size": 2986885,
-    "tree_sha256": "95461e0c4c416951d86d695122f196f9f3efc61cc3a7f1e36fd3d13095aeebff"
+    "total_size": 2987255,
+    "tree_sha256": "466b5a632d99bf1fd1a9b6064dc29e1be7968b559ad1a6533184e2ae737356c0"
   },
   "differences": [
     {
@@ -328,8 +328,8 @@
       "category": "mapper-entity-physics",
       "current": {
         "path": "g_spawn.cpp",
-        "sha256": "e5958293f39cdfa1aae739edccd5dd5b52c8301bc7b59551879fa7756ab710c8",
-        "size": 57360
+        "sha256": "9a4070af2f114bc9f9ebda823bc1c1a39f48f9f321cf4bec7b087175bad4d3f9",
+        "size": 57730
       },
       "evidence": [
         "docs/compatibility/entity-matrix.md",

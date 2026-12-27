@@ -41,6 +41,7 @@ dist/
 SHA256SUMS.txt
 SHA256SUMS-*.txt
 MANIFEST.json
+!content/arena-navigation/manifest.json
 BUILD-METADATA.json
 SBOM.spdx.json
 LICENSE-MANIFEST.json

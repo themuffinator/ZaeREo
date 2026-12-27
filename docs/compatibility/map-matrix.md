@@ -3,9 +3,59 @@
 - Scope: 14 campaign BSPs and six dedicated deathmatch BSPs
 - Evidence: parsed effective pak0/pak2 entity lumps
 - Audit date: 2026-07-13
-- Runtime status: **`zbase1`, `zdef1`, and `zboss` have bounded load/spawn
-  smokes only; no map has passed completion or gameplay-compatibility
-  verification**
+- Current runtime evidence comes from the Windows x64 fnTech2 q2re profile.
+  Campaign completion and gameplay equivalence remain unverified.
+
+## fnTech2 results, 2026-12-27
+
+[Normalized results](../audits/fntech2.json) cover 96 cases on one local
+Release build. The [runner](../../tools/run_fntech2.py) checked the exact
+DLL, API 2023, 40 Hz server setting, requested skill and mode, shipped entity
+identity and clean shutdown. Each campaign case includes a live client,
+a JSON save with a living player, a reload and a PNG after re-entry. The
+launcher also played `elogo.cin`, `intro.cin` and `zlogo.cin` in sequence
+and reached Outer Perimeter. Audio was disabled.
+
+| Maps | Direct saves and reloads | Co-op server | DM server | Follow-up |
+| --- | --- | --- | --- | --- |
+| zbase1 | Skills 0–3 | Pass | Pass | Play the objectives and the exit |
+| zbase2 | Skills 0–3 | Pass | Pass | Check dish collision and prediction |
+| zdef1 | Skills 0–3 | Pass | Pass | Infantry reported stuck near −507, 1025, −292 |
+| zdef2, zdef3 | Skills 0–3 | Pass | Pass | Check return paths |
+| zdef4 | Skills 0–3 | Pass | Pass | Viper bounds and infantry trigger warning |
+| zwaste1 | Skills 0–3 | Pass | Pass | Check gunner trigger warnings |
+| zwaste2, zwaste3 | Skills 0–3 | Pass | Pass | Check pump and unit transitions |
+| ztomb1, ztomb2 | Skills 0–3 | Pass | Pass | Carry objectives and keys through both maps |
+| ztomb3 | Skills 0–3 | Pass | Pass | Two hounds named `powerboom` have trigger warnings |
+| ztomb4 | Skills 0–3 | Pass | Pass | Enter the finale from the preceding unit |
+| zboss | Skills 0–3 | Pass | Pass | Check boss bounds, fight, outro and end card |
+| zdm1–zdm6 | — | — | Pass | Two bots joined each map with its NAV3 loaded. Check actual route quality. |
+
+The size diagnostics compare server bounds with the client's packed
+representation. The original server dimensions are preserved. A successful
+load cannot establish collision prediction, monster activation, campaign
+progression, split-screen isolation or an audible soundtrack. The dedicated
+co-op and DM passes had no human clients. The bot runs used the legacy
+navigation loader, which reported the exact path for each graph.
+
+To repeat the checks, build the arena ZIP and use a separate test home for
+each invocation. The runner creates those homes and prints their paths.
+
+~~~powershell
+$version = (Get-Content VERSION -Raw).Trim()
+$zip = "./dist/zaereo-windows-x64-v$version-arenas.zip"
+./tools/run_fntech2.ps1 -Archive $zip
+foreach ($s in 0, 2, 3) { ./tools/run_fntech2.ps1 -Archive $zip -Mode sp -Skill $s }
+# Set $runs to the four printed directory paths, in any order.
+python tools/summarize_fntech2.py @runs --output .audit-work/fntech2.json
+~~~
+
+The [summary tool](../../tools/summarize_fntech2.py) rejects mixed archives,
+engine changes, incomplete runs and entity hashes that differ from the BSP
+audit. The checked-in run used a pre-commit archive. Its hash identifies that
+test artifact only. These checks do not replace the KEX v2 gate.
+
+## Original BSP audit and historical results
 
 All 20 maps contain authored deathmatch starts. All 14 campaign maps also
 contain co-op starts. Co-op and deathmatch are therefore required compatibility
@@ -352,7 +402,7 @@ The episode must start with this exact chain:
 
 | Boundary | Required behavior | Current evidence |
 | --- | --- | --- |
-| Intro to Base | Logos and introduction enter zbase1; supported skipping cannot corrupt state | Map/config audit only |
+| Intro to Base | Logos and introduction enter zbase1; supported skipping cannot corrupt state | fnTech2 intro reached zbase1. Check interactive skipping. |
 | Base internal | zbase1 and zbase2 preserve named spawnpoints and carried state | Entity-flow audit only |
 | Base to Defence | Unit boundary targets *zdef1 | Entity-flow audit only |
 | Defence internal | zdef1–zdef4 hub routes and named spawnpoints remain exact | Entity-flow audit only |

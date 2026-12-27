@@ -14,14 +14,18 @@ jobs:
   nightly:
     runs-on: windows-2022
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asset-full, importer-kit]
 
     steps:
-      - name: Check out main without proprietary content
+      - name: Check out main with the tracked LFS content
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: main
           fetch-depth: 0
-          lfs: false
+          lfs: true
           persist-credentials: false
 
       - name: Set up Python
@@ -61,10 +65,10 @@ jobs:
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "commit=$commit" >> $env:GITHUB_OUTPUT
 
-      - name: Build, validate, and package importer kit
+      - name: Build and verify the Windows package
         id: package
         shell: pwsh
-        run: ./tools/package_windows.ps1 -DistributionMode importer-kit -ArtifactLabel "${{ steps.identity.outputs.tag }}" -IncludeSymbols
+        run: ./tools/package_windows.ps1 -DistributionMode ${{ matrix.mode }} -ArtifactLabel "${{ steps.identity.outputs.tag }}" -IncludeSymbols
 
       - name: Confirm nightly package remains runner-local
         shell: pwsh
@@ -73,3 +77,11 @@ jobs:
             throw 'Expected local nightly verification archive is missing.'
           }
           Write-Host 'Phase-0 containment: no nightly artifact, cache, tag, or release is published.'
+
+      - name: Verify the level design kit and arena overlay
+        if: matrix.mode == 'asset-full'
+        shell: pwsh
+        run: |
+          python ./tools/package_editors.py
+          if ($LASTEXITCODE -ne 0) { throw 'Editor packaging failed.' }
+          ./tools/package_windows.ps1 -DistributionMode asset-full -ArenaNavigation -SkipBuild

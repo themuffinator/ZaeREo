@@ -4,7 +4,8 @@ param(
     [ValidateSet("Release")]
     [string]$Configuration = "Release",
     [ValidateSet("importer-kit", "local-full", "asset-full")]
-    [string]$DistributionMode = "importer-kit",
+    [string]$DistributionMode = "asset-full",
+    [switch]$ArenaNavigation,
     [string]$ZaeroLegacyRoot = "",
     [string]$ImportedContentRoot = "",
     [string]$AssetManifest = "",
@@ -213,6 +214,10 @@ if ($isDirty -and -not $AllowDirty) {
 }
 
 if (-not $ArtifactLabel) { $ArtifactLabel = "v$version" }
+if ($ArenaNavigation) {
+    if ($DistributionMode -ne "asset-full") { throw "-ArenaNavigation requires asset-full." }
+    $ArtifactLabel += "-arenas"
+}
 if ($ArtifactLabel -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]*$') {
     throw "ArtifactLabel contains unsafe filename characters: '$ArtifactLabel'"
 }
@@ -234,6 +239,7 @@ $buildTool = Join-Path $workspacePath "tools\build_game.ps1"
 $verifyBinaryTool = Join-Path $workspacePath "tools\verify_binary.ps1"
 $checkProjectTool = Join-Path $workspacePath "tools\check_project_sources.py"
 $importTool = Join-Path $workspacePath "tools\import_legacy_assets.py"
+$prepareTool = Join-Path $workspacePath "tools\prepare_content.py"
 $validateTool = Join-Path $workspacePath "tools\validate_runtime.py"
 $pakTool = Join-Path $workspacePath "tools\make_pak.py"
 $zipTool = Join-Path $workspacePath "tools\make_release_zip.py"
@@ -294,7 +300,10 @@ if ($DistributionMode -ne "importer-kit") {
             $resolvedLegacy = Resolve-PathByPrecedence "" "ZAERO_LEGACY_ROOT" $configurationData @("zaeroLegacyRoot") $workspacePath "" "Legacy Zaero source"
         }
         else {
-            $defaultImported = Join-Path $workspacePath ".install\imported\zaereo"
+            $defaultImported = Join-Path $workspacePath "content\zaero"
+            if (-not (Test-Path -LiteralPath $defaultImported -PathType Container)) {
+                $defaultImported = Join-Path $workspacePath ".install\imported\zaereo"
+            }
             if (Test-Path -LiteralPath $defaultImported -PathType Container) {
                 $resolvedContent = Get-FullPath $defaultImported
                 Write-Host "Imported content found by safe read-only discovery: $resolvedContent"
@@ -313,10 +322,9 @@ if ($DistributionMode -ne "importer-kit") {
         if (-not $resolvedAssetManifest -or -not (Test-Path -LiteralPath $resolvedAssetManifest -PathType Leaf)) {
             throw "$DistributionMode content requires its asset manifest proving the known retail PAK hashes."
         }
-        Invoke-PythonTool $python $validateTool @(
+        Invoke-PythonTool $python $prepareTool @(
             "--root", $resolvedContent,
-            "--manifest", $resolvedAssetManifest,
-            "--strict"
+            "--manifest", $resolvedAssetManifest
         )
     }
     elseif (-not (Test-Path -LiteralPath $resolvedLegacy -PathType Container)) {
@@ -416,10 +424,18 @@ if ($DistributionMode -ne "importer-kit") {
         )
     }
     if (-not $resolvedLegacy) {
-        Copy-TreeFiles $resolvedContent $importWork
+        Invoke-PythonTool $python $prepareTool @(
+            "--root", $resolvedContent, "--manifest", $resolvedAssetManifest, "--output", $importWork
+        )
+        $resolvedAssetManifest = $importManifest
     }
 }
 Copy-TreeFiles $packSource $projectWork @("README.md")
+if ($ArenaNavigation) {
+    Invoke-PythonTool $python (Join-Path $workspacePath "tools\arena_navigation.py") @(
+        "--content", $importWork, "--stage", $projectWork
+    )
+}
 if ($DistributionMode -ne "importer-kit") {
     Assert-NoTreeCollisions $projectWork $importWork "Project/import runtime content"
     Invoke-PythonTool $python $validateTool @(
@@ -441,12 +457,33 @@ if ($DistributionMode -ne "importer-kit") {
 Reset-OwnedDirectory $distPath $stageContainer
 New-Item -ItemType Directory -Path $stagePath -Force | Out-Null
 Copy-Item -LiteralPath $binaryPath -Destination (Join-Path $stagePath "game_x64.dll") -Force
-Copy-Item -LiteralPath $readmeSource -Destination (Join-Path $stagePath "README.html") -Force
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot "play_fntech2.py") -Destination $stagePath
+$guide = Get-Content -LiteralPath $readmeSource -Raw -Encoding utf8
+foreach ($variant in @("importer-kit", "local-full")) {
+    if ($variant -ne $DistributionMode) {
+        $guide = $guide -replace "(?s)<!-- $variant -->.*?<!-- /$variant -->", ""
+    }
+}
+$packageText = switch ($DistributionMode) {
+    "importer-kit" { "Importer kit. Complete the mod with your copy of Zaero 1.1." }
+    "local-full" { "Local test build with Zaero content." }
+    default { "Includes 14 campaign maps, six deathmatch arenas and four cinematics." }
+}
+if ($ArenaNavigation) { $packageText += " Includes optional bot navigation for all six arenas." }
+$guide = $guide.Replace("{{VERSION}}", $version).Replace("{{PACKAGE}}", $packageText)
+Write-Utf8NoBom (Join-Path $stagePath "README.html") $guide
 Copy-Item -LiteralPath $noticesSource -Destination (Join-Path $stagePath "THIRD_PARTY_NOTICES.md") -Force
 Copy-Item -LiteralPath $licenseSource -Destination (Join-Path $stagePath "LICENSE.txt") -Force
 Copy-Item -LiteralPath $licenseScopeSource -Destination (Join-Path $stagePath "LICENSE_SCOPE.md") -Force
 Copy-TreeFiles $licenseWork $stagePath
 
+$publicationBlock = if ($DistributionMode -eq "local-full") {
+    "local-full is unvalidated developer scratch and is not published."
+} elseif ($isDirty -or $SkipBuild -or $SkipTests) {
+    "A clean checkout, a fresh build and all package checks are required."
+} elseif ($ArenaNavigation) {
+    "Arena navigation is an optional development overlay."
+} else { "" }
 $metadata = [ordered]@{
     schema_version = 1
     product = "ZaeREo"
@@ -458,13 +495,14 @@ $metadata = [ordered]@{
     configuration = "Release"
     platform = "windows-x64"
     distribution_mode = $DistributionMode
+    arena_navigation = [bool]$ArenaNavigation
     artifact_label = $ArtifactLabel
     source_date_epoch = $sourceDateEpoch
     dependency_policy = "zaereo-windows-x64-substrate-dependencies@1"
     sbom = "SBOM.spdx.json"
     license_manifest = "LICENSE-MANIFEST.json"
-    publication_eligible = ($DistributionMode -ne "local-full")
-    publication_block_reason = $(if ($DistributionMode -eq "local-full") { "local-full is unvalidated developer scratch and is not published." } else { "" })
+    publication_eligible = ($publicationBlock -eq "")
+    publication_block_reason = $publicationBlock
 }
 Write-Utf8NoBom (Join-Path $stagePath "BUILD-METADATA.json") (($metadata | ConvertTo-Json -Depth 4) + "`n")
 $versionText = @(
@@ -499,7 +537,8 @@ function New-DeterministicPak {
     Invoke-PythonTool $python $validateTool @("--pak", $secondPak)
 }
 
-New-DeterministicPak $projectWork "pak0.pak"
+New-DeterministicPak $projectWork "pak0.pak" @("mapdb.json")
+Copy-Item -LiteralPath (Join-Path $projectWork "mapdb.json") -Destination $stagePath
 if ($DistributionMode -ne "importer-kit") {
     New-DeterministicPak $importWork "pak1.pak" $loosePaths
     foreach ($relative in $loosePaths) {
@@ -522,6 +561,11 @@ $runtimeOwnership = [ordered]@{
     product = "ZaeREo runtime ownership"
     distribution_mode = $DistributionMode
     layers = @(
+        [ordered]@{
+            path = "mapdb.json"
+            owner = "project-loose"
+            sha256 = (Get-FileHash -LiteralPath (Join-Path $stagePath "mapdb.json") -Algorithm SHA256).Hash.ToLowerInvariant()
+        }
         [ordered]@{
             path = "pak0.pak"
             owner = "project"
@@ -575,9 +619,9 @@ installation. From this zaereo directory, run:
   pwsh -File .\tools\complete_importer_kit.ps1 -ZaeroLegacyRoot "D:\Games\Zaero"
 
 The tool verifies the three known retail PAK SHA-256 hashes, never downloads
-content, creates pak1.pak locally with generated glow maps, and retains the
-nine required loose files. Generated content is private local output; do not
-commit or redistribute it.
+content, creates pak1.pak with glow maps and wheel icons, and keeps the
+nine files that the engine loads outside the PAK. See LICENSE_SCOPE.md for
+the terms covering the mod and its assets.
 "@
     Write-Utf8NoBom (Join-Path $stagePath "IMPORT_ASSETS.txt") $importInstructions
 }

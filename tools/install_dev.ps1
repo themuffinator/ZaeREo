@@ -4,7 +4,6 @@ param(
     [string]$EngineRoot = "",
     [string]$UserRoot = "",
     [string]$GameRoot = "",
-    [switch]$IntoGameDir,
     [switch]$ReplaceUnmanaged,
     [string]$ContentRoot = "",
     [string]$AssetManifest = "",
@@ -13,6 +12,7 @@ param(
     [string]$Configuration = "Debug",
     [switch]$SkipBuild,
     [switch]$NoPak,
+    [switch]$ArenaNavigation,
     [switch]$Link,
     [switch]$Launch,
     [string]$Executable = ""
@@ -174,22 +174,14 @@ function Install-ManagedCopy {
         if (Test-Path -LiteralPath $manifestPath -PathType Leaf) {
             try {
                 $oldManifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
+                if ($oldManifest.schema_version -ne 2 -or $oldManifest.product -ne "ZaeREo developer install" -or
+                    $oldManifest.files -isnot [array]) {
+                    throw "Unrecognized developer manifest."
+                }
                 $previous = @($oldManifest.files)
             }
             catch {
                 throw "Previous developer install manifest is invalid; no files were removed: $manifestPath"
-            }
-        }
-        elseif (@(Get-ChildItem -LiteralPath $destinationPath -Force).Count -gt 0) {
-            if (-not $ReplaceUnmanaged) {
-                throw "Target is non-empty but has no ZaeREo managed-file manifest: $destinationPath. Pass -ReplaceUnmanaged to replace an unmanaged install (for example an extracted release archive)."
-            }
-            Write-Warning "Replacing an unmanaged install at $destinationPath (no managed-file manifest present)."
-            foreach ($entry in Get-ChildItem -LiteralPath $destinationPath -Force) {
-                if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-                    throw "Refusing to clear a reparse point in the target: $($entry.FullName)"
-                }
-                Remove-Item -LiteralPath $entry.FullName -Recurse -Force
             }
         }
     }
@@ -202,122 +194,56 @@ function Install-ManagedCopy {
     foreach ($relative in $current) {
         $currentSet[$relative.ToLowerInvariant()] = $true
     }
+    $previousSet = @{}
     foreach ($relative in $previous) {
         if ($relative -isnot [string]) {
             throw "Previous developer install manifest contains a non-string path."
         }
+        [void](Get-SafeRelativePath $relative $destinationPath)
+        $normalized = $relative.Replace("\", "/")
+        $runtimeFile = $normalized -match '^(pak[012]\.pak|mapdb\.json|game_x64\.dll|DEVELOPMENT\.txt|\.zaereo-managed-files\.json|zaero(start)?\.cfg|maps\.lst)$'
+        $looseAsset = $normalized -match '^(bots/navigation|env|maps|models|pics|sound|sprites|textures|video)/.+\.(bsp|cin|mat|md2|nav|pcx|png|sp2|tga|wal|wav)$'
+        if ((-not $runtimeFile -and -not $looseAsset) -or
+            $normalized -match '(^|/)\.(/|$)|//|[. ]/|[%*?]') {
+            throw "Previous manifest claims player data or an unknown path: $relative"
+        }
+        $previousSet[$normalized] = $true
+    }
+
+    # Validate all destinations before updating any file. A directory containing
+    # only user settings and saves is a normal first install for KEX.
+    foreach ($relative in @($previous) + @($current)) {
         $target = Get-SafeRelativePath $relative $destinationPath
-        if (-not $currentSet.ContainsKey($relative.ToLowerInvariant()) -and
-            (Test-Path -LiteralPath $target -PathType Leaf)) {
+        $entry = $target
+        while ($entry -ne $destinationPath) {
+            if (Test-Path -LiteralPath $entry) {
+                $item = Get-Item -LiteralPath $entry -Force
+                if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    throw "Refusing to update through a reparse point: $entry"
+                }
+                if (($entry -eq $target) -eq $item.PSIsContainer) {
+                    throw "Managed install file/directory conflict: $entry"
+                }
+            }
+            $entry = Split-Path -Parent $entry
+        }
+        if ((Test-Path -LiteralPath $target) -and -not $previousSet.ContainsKey($relative.Replace("\", "/")) -and
+            $relative -ne $manifestName -and -not $ReplaceUnmanaged) {
+            throw "Refusing to overwrite an unmanaged file: $target"
+        }
+    }
+    foreach ($relative in $previousSet.Keys) {
+        $target = Get-SafeRelativePath $relative $destinationPath
+        if (-not $currentSet.ContainsKey($relative) -and (Test-Path -LiteralPath $target -PathType Leaf)) {
             Remove-Item -LiteralPath $target -Force
         }
     }
-
-    foreach ($relative in $current) {
+    foreach ($relative in @($current | Where-Object { $_ -ne $manifestName }) + @($manifestName)) {
         $source = Get-SafeRelativePath $relative $stagePath
         $target = Get-SafeRelativePath $relative $destinationPath
-        if ((Test-Path -LiteralPath $target) -and
-            -not (@($previous) -contains $relative) -and
-            $relative -ne $manifestName) {
-            throw "Refusing to overwrite an unmanaged file: $target"
-        }
         New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath $source -Destination $target -Force
     }
-}
-
-function Resolve-RereleaseExecutable {
-    param([string]$EnginePath, [string]$ExplicitExecutable)
-
-    if ($ExplicitExecutable.Trim()) {
-        $candidate = Get-ZaeREoFullPath $ExplicitExecutable $EnginePath
-        [void](Assert-StrictChildPath $EnginePath $candidate "Rerelease executable")
-        if (-not (Test-Path -LiteralPath $candidate -PathType Leaf)) {
-            throw "Rerelease executable does not exist: $candidate"
-        }
-        return $candidate
-    }
-    foreach ($name in @("quake2ex_steam.exe", "quake2ex_gog.exe", "quake2ex.exe")) {
-        $candidate = Join-Path $EnginePath $name
-        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
-            return $candidate
-        }
-    }
-    throw "No supported Rerelease executable was found below $EnginePath; pass -Executable."
-}
-
-function Stop-RunningRerelease {
-    param([Parameter(Mandatory = $true)][string]$ExecutablePath)
-
-    $expected = Get-ZaeREoFullPath $ExecutablePath
-    $processName = [IO.Path]::GetFileNameWithoutExtension($expected)
-    $running = @(Get-Process -Name $processName -ErrorAction SilentlyContinue | Where-Object {
-            try {
-                $_.Path -and (Get-ZaeREoFullPath $_.Path).Equals(
-                    $expected, [StringComparison]::OrdinalIgnoreCase)
-            }
-            catch {
-                $false
-            }
-        })
-    foreach ($process in $running) {
-        Write-Warning "Stopping a running Rerelease instance (PID $($process.Id)) so the game DLL can be replaced."
-        try {
-            Stop-Process -Id $process.Id -Force
-            [void]$process.WaitForExit(5000)
-        }
-        catch {
-            # A residual lock is surfaced as a copy failure during install.
-        }
-    }
-    if ($running.Count) {
-        Start-Sleep -Milliseconds 500
-    }
-}
-
-function Remove-ManagedShadow {
-    param([Parameter(Mandatory = $true)][string]$ShadowRoot)
-
-    # KEX loads a mod's game DLL (and loose files) from the per-user Saved Games
-    # root in preference to the game directory. A managed copy left there would
-    # shadow a game-dir install, so strip exactly the ZaeREo-managed files while
-    # preserving user saves and configs. Returns $true when a shadow was cleared.
-    $shadowPath = Get-ZaeREoFullPath $ShadowRoot
-    $manifestPath = Join-Path $shadowPath ".zaereo-managed-files.json"
-    if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
-        return $false
-    }
-    $shadowItem = Get-Item -LiteralPath $shadowPath -Force
-    if ($shadowItem.Attributes -band [IO.FileAttributes]::ReparsePoint) {
-        throw "Refusing to modify a reparse-point mod directory: $shadowPath"
-    }
-    try {
-        $manifest = Get-Content -LiteralPath $manifestPath -Raw | ConvertFrom-Json
-        $files = @($manifest.files)
-    }
-    catch {
-        Write-Warning "Shadow install manifest is invalid; leaving it untouched: $manifestPath"
-        return $false
-    }
-    foreach ($relative in $files) {
-        if ($relative -isnot [string]) {
-            continue
-        }
-        $target = Get-SafeRelativePath $relative $shadowPath
-        if (Test-Path -LiteralPath $target -PathType Leaf) {
-            Remove-Item -LiteralPath $target -Force
-        }
-    }
-    # Remove the managed content subdirectories once emptied, but keep the mod
-    # directory itself: KEX still writes saves and configs here.
-    foreach ($name in @("sprites", "video")) {
-        $directory = Join-Path $shadowPath $name
-        if ((Test-Path -LiteralPath $directory -PathType Container) -and
-            -not @(Get-ChildItem -LiteralPath $directory -Force).Count) {
-            Remove-Item -LiteralPath $directory -Force
-        }
-    }
-    return $true
 }
 
 $workspacePath = Get-ZaeREoFullPath $WorkspaceRoot
@@ -330,20 +256,18 @@ $installRoots = Resolve-ZaeREoInstallRoots `
     -Configuration $configurationData `
     -EngineRoot $EngineRoot `
     -UserRoot $UserRoot `
-    -GameRoot $GameRoot `
-    -IntoGameDir:$IntoGameDir
+    -GameRoot $GameRoot
 $enginePath = $installRoots.EngineRoot
 $userRootPath = $installRoots.UserRoot
 
-# When launching, the running game holds an open handle on the installed
-# game DLL, so stop it up front before the managed copy tries to replace it.
-$launchExecutablePath = ""
-if ($Launch) {
-    $launchExecutablePath = Resolve-RereleaseExecutable $enginePath $Executable
-    Stop-RunningRerelease $launchExecutablePath
+if ($Launch -and $GameRoot) {
+    throw "The verified client requires a per-user installation. Omit -Launch for an explicit portable install."
 }
 
-$defaultContent = Join-Path $workspacePath ".install\imported\zaereo"
+$defaultContent = Join-Path $workspacePath "content\zaero"
+if (-not (Test-Path -LiteralPath $defaultContent -PathType Container)) {
+    $defaultContent = Join-Path $workspacePath ".install\imported\zaereo"
+}
 $contentPath = Resolve-ZaeREoPath `
     -ExplicitValue $ContentRoot `
     -EnvironmentNames @("ZAEREO_CONTENT_ROOT") `
@@ -370,6 +294,7 @@ if (-not $manifestPath -or -not (Test-Path -LiteralPath $manifestPath -PathType 
 }
 
 $python = Get-PythonCommand
+$prepareTool = Join-Path $workspacePath "tools\prepare_content.py"
 $validateTool = Join-Path $workspacePath "tools\validate_runtime.py"
 $pakTool = Join-Path $workspacePath "tools\make_pak.py"
 $buildTool = Join-Path $workspacePath "tools\build_game.ps1"
@@ -420,10 +345,9 @@ if ($RuntimeFixtureRoot.Trim()) {
 }
 
 Write-Host "Validating imported content and retail provenance manifest..."
-Invoke-PythonTool $python $validateTool @(
+Invoke-PythonTool $python $prepareTool @(
     "--root", $contentPath,
-    "--manifest", $manifestPath,
-    "--strict"
+    "--manifest", $manifestPath
 )
 
 if (-not $SkipBuild) {
@@ -462,8 +386,16 @@ if ($PSCmdlet.ShouldProcess($workRoot, "Recreate owned developer work directory"
     Reset-OwnedDirectory $installRoot $workRoot
     New-Item -ItemType Directory -Path $importWork -Force | Out-Null
     New-Item -ItemType Directory -Path $projectWork -Force | Out-Null
-    Copy-TreeFiles $contentPath $importWork
+    Invoke-PythonTool $python $prepareTool @(
+        "--root", $contentPath, "--manifest", $manifestPath, "--output", $importWork
+    )
+    $manifestPath = "$importWork-asset-manifest.json"
     Copy-TreeFiles $packSource $projectWork @("README.md")
+    if ($ArenaNavigation) {
+        Invoke-PythonTool $python (Join-Path $workspacePath "tools\arena_navigation.py") @(
+            "--content", $importWork, "--stage", $projectWork
+        )
+    }
     if ($runtimeFixturePath) {
         New-Item -ItemType Directory -Path $fixtureWork -Force | Out-Null
         Copy-TreeFiles $runtimeFixturePath $fixtureWork
@@ -497,7 +429,8 @@ if ($PSCmdlet.ShouldProcess($stagePath, "Recreate owned developer stage")) {
         }
     }
     else {
-        Invoke-PythonTool $python $pakTool @($projectWork, (Join-Path $stagePath "pak0.pak"))
+        Invoke-PythonTool $python $pakTool @($projectWork, (Join-Path $stagePath "pak0.pak"), "--exclude", "mapdb.json")
+        Copy-Item -LiteralPath (Join-Path $projectWork "mapdb.json") -Destination $stagePath
         $pakArguments = @($importWork, (Join-Path $stagePath "pak1.pak"))
         foreach ($relative in $loosePaths) {
             $pakArguments += @("--exclude", ([string]$relative))
@@ -534,7 +467,7 @@ if ($PSCmdlet.ShouldProcess($stagePath, "Recreate owned developer stage")) {
         "Generated UTC: $([DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ'))"
     ) | Set-Content -LiteralPath (Join-Path $stagePath "DEVELOPMENT.txt") -Encoding utf8
 
-    $projectFiles = if ($NoPak) { Get-ManagedFiles $projectWork } else { @("pak0.pak") }
+    $projectFiles = if ($NoPak) { Get-ManagedFiles $projectWork } else { @("pak0.pak", "mapdb.json") }
     $importedFiles = if ($NoPak) { Get-ManagedFiles $importWork } else { @("pak1.pak") + $loosePaths }
     $generatedFiles = @("game_x64.dll", "DEVELOPMENT.txt")
     if ($runtimeFixturePath) {
@@ -580,38 +513,11 @@ elseif ($PSCmdlet.ShouldProcess($targetPath, "Update ZaeREo-managed developer fi
     Install-ManagedCopy $stagePath $targetPath ([bool]$ReplaceUnmanaged)
 }
 
-if ($IntoGameDir -and -not $Link -and -not $WhatIfPreference) {
-    # This install lives in the game directory, so clear any managed copy left
-    # in the per-user Saved Games root that would otherwise shadow it (KEX gives
-    # the user-data root priority for the game DLL and loose files).
-    $userDataRoots = Resolve-ZaeREoInstallRoots `
-        -WorkspacePath $workspacePath `
-        -Configuration $configurationData
-    $shadowPath = $userDataRoots.TargetPath
-    if ((Get-ZaeREoFullPath $shadowPath) -ne (Get-ZaeREoFullPath $targetPath) -and
-        (Test-Path -LiteralPath $shadowPath -PathType Container)) {
-        if (Remove-ManagedShadow $shadowPath) {
-            Write-Host "De-shadowed user-data install (removed managed files, kept saves/configs): $shadowPath"
-        }
-    }
-}
-
 Write-Host "Developer stage: $stagePath"
 Write-Host "Engine/data root: $enginePath (read-only)"
 Write-Host "User-data root:   $userRootPath"
 Write-Host "Installed mod:    $targetPath"
 if ($Launch -and -not $WhatIfPreference) {
-    if (-not $launchExecutablePath) {
-        $launchExecutablePath = Resolve-RereleaseExecutable $enginePath $Executable
-    }
-    if ($PSCmdlet.ShouldProcess($launchExecutablePath, "Launch Quake II Rerelease with +game zaereo")) {
-        Stop-RunningRerelease $launchExecutablePath
-        $launchArguments = @("+set", "com_skipIntroVideos", "1", "+game", "zaereo")
-        Write-Host "Launching: $launchExecutablePath $($launchArguments -join ' ')"
-        Start-Process -FilePath $launchExecutablePath -ArgumentList $launchArguments -WorkingDirectory $enginePath | Out-Null
-        Write-Host "Launched Quake II Rerelease with +game zaereo. Choose New Game to start ZaeREo."
-    }
-}
-else {
-    Write-Host "For any verified development/debug/validation launch, run tools/run_game.ps1; do not bypass its window-before-mod/map safety check."
+    & (Join-Path $PSScriptRoot "run_game.ps1") -WorkspaceRoot $workspacePath `
+        -EngineRoot $enginePath -UserRoot $userRootPath -Executable $Executable -Map zbase1
 }

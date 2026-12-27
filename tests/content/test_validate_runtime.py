@@ -39,6 +39,7 @@ class ValidateRuntimeTests(unittest.TestCase):
         output, manifest = self._import_fixture(root)
         stage = root / "stage"
         stage.mkdir()
+        (stage / "mapdb.json").write_text('{"episodes":[],"maps":[]}', encoding="ascii")
 
         project = root / "project"
         project.mkdir()
@@ -99,12 +100,24 @@ class ValidateRuntimeTests(unittest.TestCase):
             self.assertEqual(
                 validate_stage(stage, manifest=manifest),
                 {
-                    "project_assets": 1,
+                    "project_assets": 2,
                     "imported_assets": 12,
                     "generated_assets": 0,
                     "manifest_verified": 12,
                 },
             )
+
+    def test_stage_requires_one_loose_project_database(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            stage, manifest = self._stage_fixture(root)
+            (root / "project" / "mapdb.json").write_text("{}", encoding="ascii")
+            build_pak(root / "project", stage / "pak0.pak")
+            with self.assertRaisesRegex(ValidationError, "collision"):
+                validate_stage(stage, manifest=manifest)
+            (stage / "mapdb.json").unlink()
+            with self.assertRaisesRegex(ValidationError, "missing or unsafe"):
+                validate_stage(stage, manifest=manifest)
 
     def test_stage_rejects_project_import_path_collision(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:

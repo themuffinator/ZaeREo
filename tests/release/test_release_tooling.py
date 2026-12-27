@@ -143,8 +143,9 @@ if ($failed) {{ exit 2 }}
         self.assertIn("RUNTIME-OWNERSHIP.json", package)
         self.assertIn('"--stage", $stagePath', package)
 
-        # asset-full/importer-kit are publication-eligible; local-full is not.
-        self.assertIn('publication_eligible = ($DistributionMode -ne "local-full")', package)
+        self.assertIn('publication_eligible = ($publicationBlock -eq "")', package)
+        self.assertIn('$isDirty -or $SkipBuild -or $SkipTests', package)
+        self.assertIn('$publicationBlock = if ($DistributionMode -eq "local-full")', package)
         self.assertIn("Packaging requires a clean worktree", package)
         # The publisher is real but human-gated: no GitHub mutation without
         # -Publish, it refuses a dirty tree, and it binds the archive checksum.
@@ -272,7 +273,7 @@ class ReleaseSurfaceTests(unittest.TestCase):
         )
         allowed_actions = {
             "actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0",
-            "actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1",
+            "actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97",
         }
         for name, workflow in workflows.items():
             self.assertIn("contents: read", workflow, name)
@@ -293,10 +294,11 @@ class ReleaseSurfaceTests(unittest.TestCase):
         nightly = workflows["nightly-windows.yml"]
         stable = workflows["release-windows.yml"]
         for workflow in (package, nightly, stable):
-            self.assertIn("-DistributionMode importer-kit", workflow)
+            self.assertIn("mode: [asset-full, importer-kit]", workflow)
+            self.assertIn("-DistributionMode ${{ matrix.mode }}", workflow)
             self.assertNotIn("ZAERO_LEGACY_ROOT", workflow)
             self.assertNotIn("local-full", workflow)
-            self.assertIn("lfs: false", workflow)
+            self.assertIn("lfs: true", workflow)
         self.assertNotIn("publish_release", nightly)
         self.assertNotIn("push:", stable)
         self.assertIn("validate_dispatch:", stable)
@@ -336,6 +338,7 @@ class ReleaseSurfaceTests(unittest.TestCase):
         # schedule auto-fire), and it runs the packager + real publisher.
         publisher = all_workflows[publisher_name]
         self.assertIn("contents: write", publisher)
+        self.assertIn("lfs: true", publisher)
         self.assertIn("workflow_dispatch:", publisher)
         self.assertNotIn("\n  push:", publisher)
         self.assertNotIn("\n  schedule:", publisher)

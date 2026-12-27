@@ -1,0 +1,219 @@
+{
+  "api": 2023,
+  "engine_sha256": {
+    "client": "82d23ef2c93e2ec9328a1c7bff1648a9c0869acb4a2b04a55ff65b0fc7cc5852",
+    "dedicated": "6e49b5f76eb2d6dda0d8829af5ee8ff3bbdc80b7d3c8f5e6408ea7f7c0cdd71a"
+  },
+  "game_dll_sha256": "c3702fb97e87225671fb6d1f2a9df50608cc51c1fcb6fe2bb2e80dfcc81b8f3c",
+  "maps": {
+    "zbase1": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        350,
+        354,
+        356,
+        356
+      ],
+      "warnings": []
+    },
+    "zbase2": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        301,
+        301,
+        304,
+        304
+      ],
+      "warnings": [
+        "Bad mins/maxs on entity 15: (-100 -100 0) (100 100 275)",
+        "Bad mins/maxs on entity 18: (-100 -100 0) (100 100 275)"
+      ]
+    },
+    "zboss": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        202,
+        202,
+        202,
+        202
+      ],
+      "warnings": [
+        "Bad mins/maxs on entity 15: (-32 -74 -30) (32 50 74)",
+        "Bad mins/maxs on entity 18: (-32 -74 -30) (32 50 74)"
+      ]
+    },
+    "zdef1": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        583,
+        604,
+        622,
+        622
+      ],
+      "warnings": [
+        "WARNING: monster_infantry @ -507 1025 -291.96875 stuck in solid"
+      ]
+    },
+    "zdef2": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        414,
+        442,
+        451,
+        451
+      ],
+      "warnings": []
+    },
+    "zdef3": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        672,
+        692,
+        705,
+        705
+      ],
+      "warnings": []
+    },
+    "zdef4": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        575,
+        590,
+        602,
+        602
+      ],
+      "warnings": [
+        "Bad mins/maxs on entity 147: (-210 -456 -32) (210 156 160)",
+        "Bad mins/maxs on entity 153: (-210 -456 -32) (210 156 160)",
+        "Bad mins/maxs on entity 156: (-210 -456 -32) (210 156 160)",
+        "monster_infantry @ 2752 416 412: is trigger spawned, but has no targetname or no entity to spawn it"
+      ]
+    },
+    "zdm1": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "zdm2": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "zdm3": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "zdm4": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "zdm5": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "zdm6": {
+      "bots_joined_with_nav3": 2,
+      "dm_server_loaded": true,
+      "warnings": []
+    },
+    "ztomb1": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        499,
+        502,
+        514,
+        514
+      ],
+      "warnings": []
+    },
+    "ztomb2": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        760,
+        770,
+        777,
+        777
+      ],
+      "warnings": []
+    },
+    "ztomb3": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        436,
+        450,
+        462,
+        462
+      ],
+      "warnings": [
+        "monster_hound @ -2256 152 -248: is trigger spawned, but has no targetname or no entity to spawn it",
+        "monster_hound @ -2352 328 -248: is trigger spawned, but has no targetname or no entity to spawn it"
+      ]
+    },
+    "ztomb4": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        268,
+        271,
+        271,
+        271
+      ],
+      "warnings": []
+    },
+    "zwaste1": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        254,
+        276,
+        278,
+        278
+      ],
+      "warnings": [
+        "monster_gunner @ -448 32 350: is trigger spawned, but has no targetname or no entity to spawn it",
+        "monster_gunner @ -544 32 350: is trigger spawned, but has no targetname or no entity to spawn it"
+      ]
+    },
+    "zwaste2": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        214,
+        228,
+        217,
+        217
+      ],
+      "warnings": []
+    },
+    "zwaste3": {
+      "coop_server_loaded": true,
+      "dm_server_loaded": true,
+      "save_entity_counts_by_skill": [
+        214,
+        228,
+        225,
+        225
+      ],
+      "warnings": []
+    }
+  },
+  "profile": "q2re",
+  "schema_version": 1,
+  "scope": "Single-player entry and reload, dedicated server loads and arena bot entry only",
+  "sv_fps": 40,
+  "tested_archive_sha256": "f3c583a2d8dc3b53cfef6707b3af4fbcaa79b9ef618dfd9a9b09cc826d58589e",
+  "working_tree_dirty": true
+}

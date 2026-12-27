@@ -1,12 +1,25 @@
-# Tracked runtime content
+# Runtime layout
 
-This directory holds the source-controlled runtime content packed into the
-project-owned `pak0.pak`. Today that is configuration, the map-database scaffold,
-and Quake II Rerelease material descriptors. Zaero's assets are GPL-released, so
-its binary media (maps, models, textures, sounds, sprites, and cinematics) may
-also be tracked here through Git LFS, or supplied by the importer at pack time.
-When you add ported content, keep the original authors' credits and notices
-intact.
+The Windows packager and developer installer share this layout.
+
+| Location in `zaereo/` | Contents |
+| --- | --- |
+| `mapdb.json` | One loose episode database beside the DLL |
+| `pak0.pak` | `zaero.cfg`, `zaerostart.cfg` and 368 material descriptors |
+| `pak1.pak` | 943 original files, 119 glow maps and 18 wheel icons |
+| `sprites/` and `video/` | Seven plasma-sprite files, `intro.cin` and `outro.cin` |
+| `pak2.pak` | Reserved for private runtime fixtures and excluded from the full mod |
+
+`-ArenaNavigation` adds six `bots/navigation/zdm*.nav` files to the project
+PAK and marks only those arenas for bots in the loose database.
+The [navigation checker](../tools/arena_navigation.py) validates the graphs
+against all 72 arena starts before either script adds them.
+
+Run `python tools/prepare_content.py` to verify the tracked files. To build a
+complete, checked mod, use `./tools/package_windows.ps1`. Its stage check
+reads both PAK indexes, rejects conflicting paths and compares every imported
+asset with the manifest. Neither the staging files nor the resulting ZIPs
+belong in Git.
 
 ## Verified legacy input
 
@@ -41,61 +54,16 @@ python tools/zaero_material_assets.py generate-mats `
   --output-root pack
 ```
 
-Glow maps are generated. `_glow.png` files are derived from Zaero pixel data by
-`import_legacy_assets.py` or `zaero_material_assets.py generate-glow` and
-recorded in the import manifest. As GPL derivatives they may be tracked here
-through Git LFS and bundled, or left as regenerable import output — either is
-fine; prefer regenerating them at pack time to keep the tree small unless a
-release needs them tracked.
-
-From the repository root, you can validate an existing Zaero installation as an
-importer source without writing:
-
-```powershell
-python tools/import_legacy_assets.py `
-  --source "D:\Games\Zaero" `
-  --output .install/imported/zaereo `
-  --manifest .install/imported/zaereo-asset-manifest.json `
-  --dry-run
-```
-
-Remove `--dry-run` to import into the ignored `.install/` tree. A differing
-existing file is never overwritten unless `--overwrite` is explicit. Verify
-imported bytes:
-
-```powershell
-python tools/validate_runtime.py `
-  --root .install/imported/zaereo `
-  --manifest .install/imported/zaereo-asset-manifest.json `
-  --strict
-```
-
-The packager merges this tracked contribution with a separately validated
-import stage according to the selected distribution mode. A project-owned PAK
-can be inspected without copying commercial media:
-
-```powershell
-python tools/make_pak.py pack .install/stage/zaereo/pak0.pak --exclude README.md
-```
-
-Do not validate that project-owned PAK against the legacy import manifest; they
-describe different inputs. The current release manifest treats a PAK as one
-outer file, and the current `validate_runtime.py --pak` path does not compare
-member names against staged loose files. Before publication, the roadmap
-requires a generated cross-layer runtime manifest that expands PAK members and
-rejects unexplained loose/PAK overrides; do not claim that check has passed yet.
-
-`--allow-unknown-hashes` and `--allow-unknown-source-hashes` exist only for
-synthetic tests and development of other known distributions. They are not
-release switches.
+The [content manifest](../content/zaero-asset-manifest.json) records the
+source file for each glow map and wheel icon. The original HUD tiles remain
+available to the game. The importer regenerates the two wheel states from
+each of nine Zaero PCX files and excludes the old FTP transfer log.
 
 ## `mapdb.json` limitation
 
 Quake II Rerelease does not provide a documented fragment-merge mechanism for
-mod `mapdb.json` files. The checked-in file is therefore an honest Zaero-only
-development scaffold: it declares the exact cinematic start chain, 14 campaign
-maps, and six deathmatch maps, but it does not pretend to preserve every stock
-episode in the New Game database.
+mod `mapdb.json` files. The checked-in file is therefore a Zaero-only database: it declares the exact cinematic start chain, 14 campaign
+maps, and six deathmatch maps, and leaves the stock episodes in the base game.
 
 `tools/merge_mapdb.py` provides the private mechanical merge. It reads either a
 selected loose `mapdb.json` or the exact member from a selected Rerelease PAK,

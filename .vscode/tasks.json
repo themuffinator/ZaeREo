@@ -63,12 +63,11 @@
       "type": "shell",
       "command": "python",
       "args": [
-        "./tools/validate_runtime.py",
+        "./tools/prepare_content.py",
         "--root",
         ".install/imported/zaereo",
         "--manifest",
-        ".install/imported/zaereo-asset-manifest.json",
-        "--strict"
+        ".install/imported/zaereo-asset-manifest.json"
       ],
       "problemMatcher": []
     },
@@ -83,10 +82,6 @@
         "./tools/install_dev.ps1",
         "-EngineRoot",
         "${input:q2RereleaseEngineRoot}",
-        "-ContentRoot",
-        ".install/imported/zaereo",
-        "-AssetManifest",
-        ".install/imported/zaereo-asset-manifest.json",
         "-Configuration",
         "Debug",
         "-SkipBuild"
@@ -113,6 +108,20 @@
         "-Map",
         "${input:zaereoRuntimeMap}"
       ],
+      "problemMatcher": [],
+      "detail": "KEX compatibility check for an existing managed install."
+    },
+    {
+      "label": "ZaeREo: Package full Q2RE mod",
+      "type": "shell",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "./tools/package_windows.ps1",
+        "-DistributionMode",
+        "asset-full"
+      ],
       "problemMatcher": []
     },
     {
@@ -131,30 +140,70 @@
       "problemMatcher": []
     },
     {
-      "label": "ZaeREo: Build, install & launch (Steam Q2RE)",
-      "detail": "Build Release, pack pak0/pak1, install the full zaereo mod into the Steam Quake II Rerelease directory (beside baseq2) under zaereo/, de-shadow any stale copy in the Saved Games user-data root, then launch the game with +game zaereo. Resolves the engine root from .zaereo.local.json (or auto-discovery).",
+      "label": "ZaeREo: Build fnTech2 test package",
       "type": "shell",
       "command": "pwsh",
       "args": [
-        "-NoLogo",
         "-NoProfile",
         "-File",
-        "./tools/install_dev.ps1",
-        "-IntoGameDir",
-        "-ReplaceUnmanaged",
-        "-Launch",
-        "-ContentRoot",
-        ".install/imported/zaereo",
-        "-AssetManifest",
-        ".install/imported/zaereo-asset-manifest.json",
-        "-Configuration",
-        "Release"
+        "./tools/package_windows.ps1",
+        "-DistributionMode",
+        "asset-full",
+        "-ArtifactLabel",
+        "fntech2-dev",
+        "-AllowDirty",
+        "-ArenaNavigation"
       ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "ZaeREo: Verify zbase1 with fnTech2",
+      "type": "shell",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "./tools/run_fntech2.ps1",
+        "-Archive",
+        "./dist/zaereo-windows-x64-fntech2-dev-arenas.zip",
+        "-Mode",
+        "sp",
+        "-Map",
+        "zbase1"
+      ],
+      "dependsOn": [
+        "ZaeREo: Build fnTech2 test package"
+      ],
+      "problemMatcher": [],
       "group": {
         "kind": "build",
         "isDefault": true
-      },
-      "problemMatcher": "$msCompile"
+      }
+    },
+    {
+      "label": "ZaeREo: Run full fnTech2 matrix",
+      "type": "shell",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "./tools/run_fntech2.ps1",
+        "-Archive",
+        "./dist/zaereo-windows-x64-fntech2-dev-arenas.zip"
+      ],
+      "dependsOn": [
+        "ZaeREo: Build fnTech2 test package"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "ZaeREo: Package level design kit",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "./tools/package_editors.py"
+      ],
+      "problemMatcher": []
     }
   ],
   "inputs": [

@@ -1,4 +1,4 @@
-name: Verify Windows importer kit locally
+name: Verify Windows mod and importer kit
 
 on:
   workflow_dispatch:
@@ -6,6 +6,8 @@ on:
     paths:
       - "src/**"
       - "pack/**"
+      - "content/**"
+      - ".gitattributes"
       - "tools/**"
       - "tests/**"
       - "editor/**"
@@ -31,13 +33,17 @@ jobs:
   package:
     runs-on: windows-2022
     timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [asset-full, importer-kit]
 
     steps:
-      - name: Check out source without proprietary content
+      - name: Check out source with the tracked LFS content
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           fetch-depth: 0
-          lfs: false
+          lfs: true
           persist-credentials: false
 
       - name: Set up Python
@@ -64,10 +70,10 @@ jobs:
           & "$env:VCPKG_ROOT\bootstrap-vcpkg.bat" -disableMetrics
           New-Item -ItemType Directory -Force $env:VCPKG_DEFAULT_BINARY_CACHE | Out-Null
 
-      - name: Build, validate, and package importer kit
+      - name: Build and verify the Windows package
         id: package
         shell: pwsh
-        run: ./tools/package_windows.ps1 -DistributionMode importer-kit -IncludeSymbols
+        run: ./tools/package_windows.ps1 -DistributionMode ${{ matrix.mode }} -IncludeSymbols
 
       - name: Confirm package remains runner-local
         shell: pwsh
@@ -75,4 +81,12 @@ jobs:
           if (-not (Test-Path '${{ steps.package.outputs.archive_path }}' -PathType Leaf)) {
             throw 'Expected local verification archive is missing.'
           }
-          Write-Host 'Phase-0 containment: importer archives, DLLs, and symbols are not uploaded or cached.'
+          Write-Host 'Verified game archives, DLLs and symbols stay on this runner.'
+
+      - name: Verify the level design kit and arena overlay
+        if: matrix.mode == 'asset-full'
+        shell: pwsh
+        run: |
+          python ./tools/package_editors.py
+          if ($LASTEXITCODE -ne 0) { throw 'Editor packaging failed.' }
+          ./tools/package_windows.ps1 -DistributionMode asset-full -ArenaNavigation -SkipBuild

@@ -8,6 +8,15 @@ begin.
 
 ### Added
 
+- A full Windows x64 mod package with the original campaign, all six arenas,
+  four cinematics and Zaero's nine wheel icons in both states.
+- A windowed fnTech2 launcher and a package runner that checks single-player
+  saves, dedicated server starts and optional arena navigation.
+- Separate TrenchBroom, NetRadiant-Custom and VibeRadiant add-ons.
+- Managed developer updates now check conflicts before touching files and
+  preserve player settings and saves. The episode starts with a clean inventory,
+  and empty movie scenes no longer trigger map metadata warnings.
+
 - Evidence-based Zaero-to-Rerelease port roadmap.
 - Contributor, security, provenance, compatibility, decision, issue-template,
   editor-definition, and Windows-first development scaffolding.

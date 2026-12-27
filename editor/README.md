@@ -1,26 +1,31 @@
-# Zaero editor definitions
+# Mapping for ZaeREo
 
-`entities.json` is the canonical, reviewable schema for Zaero-specific map
-entities. The checked-in FGD files under `common/`, `netradiant-custom/`, and
-`trenchbroom/` are generated from it:
+Download or build `zaereo-leveldesign.zip`, then extract the ZIP for your
+editor. Its README gives the installation path. Keep your own Quake II
+Rerelease data and the extracted `zaereo` directory side by side in a
+development tree. Game data and compilers are separate from the editor kit.
 
-```powershell
+| Editor | Files in its ZIP |
+| --- | --- |
+| NetRadiant-Custom | `gamepacks/games/zaereo.game` and separate base and mod FGDs |
+| VibeRadiant | A native game descriptor, mod detection and separate base and mod FGDs |
+| TrenchBroom | `games/ZaeREo/GameConfig.cfg` and one combined FGD |
+
+The [Zaero schema](entities.json) covers the 27 custom classes present in the
+maps and seven more from the original code. The spelling `monster_sentien`
+is intentional. Use the [entity matrix](../docs/compatibility/entity-matrix.md)
+for the status of individual keys, flags and save behavior.
+
+Build the kit from the repository root after changing the schema.
+
+~~~powershell
 python tools/generate_editor_defs.py
 python tools/generate_editor_defs.py --check
-```
+python tools/package_editors.py
+~~~
 
-The schema covers all 34 exact classnames exposed by the supplied Zaero source:
-27 used by the retail maps and seven source-only compatibility surfaces. It does
-not replace an editor's Quake II/Rerelease base definitions. Load `ZaeREo.fgd`
-after the editor's normal Quake II FGD.
-
-The historical `monster_sentien` spelling, property names, and spawnflag values
-are compatibility ABI. Change them only with corresponding runtime, audit,
-matrix, and map-fixture updates. The models referenced by these definitions are
-Zaero's GPL content; this directory ships only the entity definitions, and the
-models themselves are bundled with the mod (or rebuilt from an existing
-installation via the importer described in the root README).
-
-The two editor-specific copies are deliberately identical today. Keeping
-separate generated paths makes installation predictable and leaves room for
-editor-specific wrappers without forking the entity contract.
+The four checked-in FGDs contain the same Zaero definitions. At packaging
+time the generator adds 257 registered Quake II classes from the DLL’s
+`QUAKED` annotations, including the keys used by Zaero’s maps. Together they
+cover every classname found in the original BSPs. The base list is a starting
+point for mapping. Some Rerelease extensions need additional definitions.

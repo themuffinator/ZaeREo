@@ -464,6 +464,56 @@ def encode_png_rgba(width: int, height: int, rgba: bytes) -> bytes:
     )
 
 
+WHEEL_ICONS = ("w_flare", "w_ired", "w_sniper", "w_sonic", "w_a2k",
+               "a_flares", "w_enuke", "i_visor", "i_plasma")
+
+
+def generate_wheel_assets(sources: Mapping[str, bytes]) -> list[GeneratedAsset]:
+    """Convert the original 24 px inventory tiles to Q2RE's two RGBA states."""
+    result = []
+    for icon in WHEEL_ICONS:
+        source = f"pics/{icon}.pcx"
+        if source not in sources:
+            continue
+        data = sources[source]
+        image = read_pcx_rgb(data, source)
+        if (image.width, image.height) != (24, 24):
+            raise AssetGenerationError(f"Expected a 24x24 Zaero HUD tile: {source}")
+        palette = read_pcx_palette(data, source)
+        # The original blue, green and brown backplates use different ramps.
+        if icon.startswith("w_"):
+            plate = set(palette[178:191])
+        elif icon.startswith("i_"):
+            plate = set(palette[199:207] + palette[212:215])
+        else:
+            plate = set(palette[96:101])
+        visible = {(x, y) for y in range(1, 23) for x in range(1, 23)
+                   if image.pixels[y * 24 + x] not in plate}
+        # Small isolated dither specks in the plate are not part of the glyph.
+        visible = {(x, y) for x, y in visible if any(
+            (x + dx, y + dy) in visible
+            for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0))
+        )}
+        if not visible:
+            raise AssetGenerationError(f"Empty Zaero wheel silhouette: {source}")
+        for selected in (False, True):
+            rgba = bytearray()
+            for i, rgb in enumerate(image.pixels):
+                if (i % 24, i // 24) not in visible:
+                    rgba.extend((0, 0, 0, 0))
+                    continue
+                # Lift the dark HUD inks against the translucent black wheel.
+                lift = 56 if selected else 14
+                rgba.extend(min(255, c * 5 // 4 + lift) for c in rgb)
+                rgba.append(255)
+            suffix = "_selected" if selected else ""
+            result.append(GeneratedAsset(
+                f"pics/wheel/{icon}{suffix}.png", encode_png_rgba(24, 24, bytes(rgba)),
+                "wheel", source, {"selected": selected},
+            ))
+    return result
+
+
 def is_glow_source_path(runtime_path: str, roots: Sequence[str] = DEFAULT_GLOW_ROOTS) -> bool:
     normalized = _normalize_runtime_path(runtime_path)
     suffix = PurePosixPath(normalized).suffix.casefold()
@@ -595,6 +645,8 @@ def _generated_manifest_entry(asset: GeneratedAsset) -> dict[str, object]:
 def merge_generated_assets_into_manifest(
     manifest: Mapping[str, object],
     generated_assets: Sequence[GeneratedAsset],
+    *,
+    kind: str = "glowmap",
 ) -> dict[str, object]:
     merged = json.loads(json.dumps(manifest))
     existing_assets = merged.get("assets")
@@ -606,7 +658,7 @@ def merge_generated_assets_into_manifest(
         if not (
             isinstance(item, dict)
             and isinstance(item.get("source"), str)
-            and item["source"].startswith("generated:glowmap:")
+            and item["source"].startswith(f"generated:{kind}:")
         )
     ]
     retained_assets.extend(_asset_manifest_entry(asset) for asset in generated_assets)
@@ -616,7 +668,7 @@ def merge_generated_assets_into_manifest(
     retained_generated = [
         item
         for item in merged.get("generated_assets", [])
-        if not (isinstance(item, dict) and item.get("kind") == "glowmap")
+        if not (isinstance(item, dict) and item.get("kind") == kind)
     ]
     retained_generated.extend(_generated_manifest_entry(asset) for asset in generated_assets)
     retained_generated.sort(key=lambda item: (str(item["path"]).casefold(), str(item["path"])))

@@ -20,6 +20,9 @@
     "q2RereleaseUserRoot": {
       "type": "string"
     },
+    "fnTech2Bin": {
+      "type": "string"
+    },
     "q2RereleaseRoot": {
       "type": "string",
       "deprecated": true,

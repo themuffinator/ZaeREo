@@ -78,6 +78,15 @@ class ZaeroSpawnSaveContractTests(unittest.TestCase):
         self.assertIn("entity-sha256", SPAWN)
         self.assertNotIn("G_IsZaeroMap", SPAWN)
 
+    def test_empty_cinematics_have_no_mapper_contract(self) -> None:
+        classifier = SPAWN.split("G_ClassifyZaeroMapperContract(", 1)[1]
+        fallback = classifier.split("switch (G_ParseZaeroMapperMetadata(entities))", 1)[0]
+        self.assertIn("(!entities || !*entities) && extension", fallback)
+        self.assertIn('Q_strcasecmp(extension, ".cin")', fallback)
+        self.assertIn('Q_strcasecmp(extension, ".pcx")', fallback)
+        self.assertIn("return { false, zaero_mapper_contract_reason_t::none };", fallback)
+        self.assertIn("case zaero_mapper_metadata_t::invalid:", classifier)
+
     def test_mapper_scope_identity_is_registered_and_save_mismatches_fail_closed(self) -> None:
         self.assertIn("bool zaero_content_active;", LOCAL)
         self.assertIn("bool zaero_mapper_contract;", LOCAL)

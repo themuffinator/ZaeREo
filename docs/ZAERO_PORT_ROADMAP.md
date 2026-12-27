@@ -244,6 +244,27 @@ whether it is adopted, adapted, or rejected and link the resulting tool,
 decision, and test. A reference repository never overrides this roadmap's
 behavior-first compatibility order or rights policy.
 
+### 4.5 Full package comparison, 2026-12-27
+
+The follow-up review used REBLIVION commit `8526c56`, including
+`tools/windows_release.ps1`, `pack/mapdb.json`, the wheel regression tests,
+the NAV3 generator and all three editor packs. [D-050](compatibility/decisions.md)
+records the implementation decisions.
+
+| Reference feature | ZaeREo implementation |
+| --- | --- |
+| LFS assets and Windows ZIP | [Asset-full by default](../tools/package_windows.ps1), one project PAK and one content PAK with the nine original loose files |
+| Episode and unit selection | One [loose mod database](../pack/mapdb.json), the original cinematic chain and a clean start inventory. No invented mid-unit loadouts. |
+| Wheel art | [Native 24×24 pairs](../tools/zaero_material_assets.py) generated from Zaero's PCX tiles |
+| Navigation | [Optional arena overlay](../tools/arena_navigation.py) with NAV3 graphs for zdm1 through zdm6. Campaign navigation remains outside the parity baseline. |
+| Level design | [Separate editor kit](../editor/README.md) for NetRadiant-Custom, TrenchBroom and VibeRadiant |
+| Runtime proof | [fnTech2 q2re runner](../tools/run_fntech2.ps1) with startup safety, save checks and dedicated server tests |
+
+The [current map results](compatibility/map-matrix.md) supersede the older
+load-only counts in the historical phase snapshots below for fnTech2.
+Gameplay completion, KEX validation and public release readiness are separate
+gates.
+
 ## 5. Executive audit findings
 
 ### 5.1 Scale
