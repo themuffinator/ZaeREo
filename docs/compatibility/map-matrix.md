@@ -8,13 +8,15 @@
 
 ## fnTech2 results, 2026-12-27
 
-[Normalized results](../audits/fntech2.json) cover 96 cases on one local
-Release build. The [runner](../../tools/run_fntech2.py) checked the exact
+[Normalized results](../audits/fntech2.json) cover 96 map checks and three
+separate scene checks from clean commit `18c54cb`. The
+[runner](../../tools/run_fntech2.py) checked the exact
 DLL, API 2023, 40 Hz server setting, requested skill and mode, shipped entity
 identity and clean shutdown. Each campaign case includes a live client,
 a JSON save with a living player, a reload and a PNG after re-entry. The
-launcher also played `elogo.cin`, `intro.cin` and `zlogo.cin` in sequence
-and reached Outer Perimeter. Audio was disabled.
+standard ZIP reached Outer Perimeter both directly and after `elogo.cin`,
+`intro.cin` and `zlogo.cin`. Starting `outro.cin+victory.pcx` directly
+displayed the end card. Audio was disabled.
 
 | Maps | Direct saves and reloads | Co-op server | DM server | Follow-up |
 | --- | --- | --- | --- | --- |
@@ -28,7 +30,7 @@ and reached Outer Perimeter. Audio was disabled.
 | ztomb1, ztomb2 | Skills 0–3 | Pass | Pass | Carry objectives and keys through both maps |
 | ztomb3 | Skills 0–3 | Pass | Pass | Two hounds named `powerboom` have trigger warnings |
 | ztomb4 | Skills 0–3 | Pass | Pass | Enter the finale from the preceding unit |
-| zboss | Skills 0–3 | Pass | Pass | Check boss bounds, fight, outro and end card |
+| zboss | Skills 0–3 | Pass | Pass | Check boss bounds, fight, fade, natural exit and menu return |
 | zdm1–zdm6 | — | — | Pass | Two bots joined each map with its NAV3 loaded. Check actual route quality. |
 
 The size diagnostics compare server bounds with the client's packed
@@ -38,22 +40,32 @@ progression, split-screen isolation or an audible soundtrack. The dedicated
 co-op and DM passes had no human clients. The bot runs used the legacy
 navigation loader, which reported the exact path for each graph.
 
-To repeat the checks, build the arena ZIP and use a separate test home for
-each invocation. The runner creates those homes and prints their paths.
+fnTech2 logged an incomplete packet on `elogo.cin`, an invalid packet on
+the other three movies and occasional dropped frames. The local FFmpeg
+ID CIN reader returns `AVERROR_INVALIDDATA` on the original end marker
+(`libavformat/idcin.c`, command 2). An independent video-only decode with
+FFmpeg 7.1 produced 40 frames for `elogo.cin`, 1,615 for `intro.cin`,
+150 for `zlogo.cin` and 475 for `outro.cin`. All four counts match the
+source records. The number of frames actually displayed may differ.
+
+To repeat the checks, build the standard and arena ZIPs. The runner creates
+a new home for each invocation and prints its path.
 
 ~~~powershell
 $version = (Get-Content VERSION -Raw).Trim()
 $zip = "./dist/zaereo-windows-x64-v$version-arenas.zip"
 ./tools/run_fntech2.ps1 -Archive $zip
 foreach ($s in 0, 2, 3) { ./tools/run_fntech2.ps1 -Archive $zip -Mode sp -Skill $s }
-# Set $runs to the four printed directory paths, in any order.
-python tools/summarize_fntech2.py @runs --output .audit-work/fntech2.json
+$standard = "./dist/zaereo-windows-x64-v$version.zip"
+foreach ($mode in "direct", "intro", "outro") { ./tools/run_fntech2.ps1 -Archive $standard -Mode $mode }
+# Set $runs to the four map directories and $scenes to the three scene directories.
+python tools/summarize_fntech2.py @runs --scenes @scenes --output .audit-work/fntech2.json
 ~~~
 
 The [summary tool](../../tools/summarize_fntech2.py) rejects mixed archives,
 engine changes, incomplete runs and entity hashes that differ from the BSP
-audit. The checked-in run used a pre-commit archive. Its hash identifies that
-test artifact only. These checks do not replace the KEX v2 gate.
+audit. The record identifies the arena and standard ZIPs separately. They
+share the same game DLL. The KEX v2 launch check remains open.
 
 ## Original BSP audit and historical results
 
@@ -412,7 +424,7 @@ The episode must start with this exact chain:
 | Tomb internal | ztomb1–ztomb4 routes and named spawnpoints remain exact | Entity-flow audit only |
 | Preserved orphan | ztomb1 entity 522 names absent tomb1 but has no activation/other reference and no alternate callback | Deterministic 30-changelevel closure; preserved inert under D-011 |
 | Tomb to Finale | Unit boundary targets *zboss | Entity-flow audit only |
-| Finale | zboss hands off to outro.cin+victory.pcx and returns cleanly | Static typed white-fade/exact-chain implementation; live cinematic/victory/return untested |
+| Finale | zboss hands off to outro.cin+victory.pcx and returns cleanly | Direct outro reached the end card. The boss trigger, white fade and return to the menu still need a playthrough. |
 
 Never silently repair a map target. D-011 proves the supplied tomb1 anomaly is
 unreachable and preserves it exactly. Any supported map revision that adds a

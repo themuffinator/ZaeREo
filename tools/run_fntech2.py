@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 
 from make_pak import sha256_file, validate_pak_path
-from play_fntech2 import require_idle, start_client
+from play_fntech2 import campaign_script, require_idle, start_client
 from prepare_content import MANIFEST, ROOT
 from release_manifest import verify_manifest
 from validate_runtime import load_manifest, validate_stage
@@ -117,13 +117,18 @@ def validate_save(stage: Path, name: str, digest: str) -> dict:
             or not level["zaero_mapper_contract"] or bytes(level["zaero_entity_lump_sha256"]).hex() != digest
             or level["time"] <= 0 or level["time"] % 25):
         raise ValueError(f"{name}: invalid 40 Hz single-player save")
+    image = validate_frame(stage, name)
+    return dict(time_ms=level["time"], entities=len(data["entities"]), screenshot=image.relative_to(stage).as_posix())
+
+
+def validate_frame(stage: Path, name: str) -> Path:
     image = stage / "screenshots" / f"{name}.png"
     with image.open("rb") as stream:
         header = stream.read(8)
         stream.seek(-12, 2)
         if header != b"\x89PNG\r\n\x1a\n" or stream.read() != b"\0\0\0\0IEND\xaeB\x60\x82":
             raise ValueError(f"{name}: incomplete PNG render")
-    return dict(time_ms=level["time"], entities=len(data["entities"]), screenshot=image.relative_to(stage).as_posix())
+    return image
 
 
 def check_log(log: str, stage: Path, mode: str, maps: list[str], skill: int) -> dict:
@@ -183,17 +188,73 @@ def check_log(log: str, stage: Path, mode: str, maps: list[str], skill: int) -> 
     return results
 
 
+SCENES = {
+    "intro": ["elogo.cin", "intro.cin", "zlogo.cin", "zbase1"],
+    "direct": ["zbase1"],
+    "outro": ["outro.cin", "victory.pcx"],
+}
+
+
+def scene_commands(scene: str, skill: int) -> str:
+    if scene != "outro":
+        return campaign_script(skill, skip_intro=scene == "direct", verify=True)
+    # fnTech2 clears pending commands when a movie starts. Wait for the
+    # change to the end card before capturing it, regardless of movie length.
+    return "\n".join([
+        "echo ZAEREO_VERIFIED", "set vid_fullscreen 0", "set v_windowmode 0",
+        "set game zaereo", "wait 30", "set deathmatch 0", "set coop 0",
+        "set maxclients 1", "set sv_cinematics 1", "set sv_fps 40", "set con_notifytime 0",
+        'set cl_changemapcmd "wait 125; screenshotpng zaero_victory; wait 20; echo ZAEREO_COMPLETE; quit"',
+        'gamemap "outro.cin+victory.pcx"', "",
+    ])
+
+
+def check_scene(log: str, stage: Path, scene: str) -> dict:
+    expected = SCENES[scene]
+    libraries = re.findall(r"^Loaded game library from (.+)$", log, re.M)
+    maps = re.findall(r"^SpawnServer: (.+)$", log, re.M)
+    movies = re.findall(r"^Input #0, idcin, from '.*video/([^'/]+\.cin)':", log, re.M)
+    if (not log.startswith("Game profile: q2re ") or not libraries
+            or any(Path(p) != stage / "game_x64.dll" for p in libraries)
+            or "ZAEREO_VERIFIED\n" not in log
+            or log.index("ZAEREO_VERIFIED\n") > log.index("Loaded game library from")
+            or "Game API version: 2023" not in log or "==== ShutdownGame ====" not in log
+            or "invalid worldspawn" in log or maps != expected
+            or movies != [s for s in expected if s.endswith(".cin")]):
+        raise ValueError(f"{scene}: wrong DLL, playback sequence or game lifecycle")
+    if scene == "outro":
+        if "ZAEREO_COMPLETE\n" not in log:
+            raise ValueError("Missing end card transition")
+        shot = "zaero_victory"
+    else:
+        if ('"sv_fps" is "40"' not in log or "Current map: zbase1" not in log
+                or "Going from cs_primed to cs_spawned" not in log):
+            raise ValueError("Did not enter Outer Perimeter at 40 Hz")
+        shot = "zaero_start"
+    image = validate_frame(stage, shot)
+    warnings = []
+    for section in log.split("SpawnServer: ")[1:]:
+        name = section.splitlines()[0]
+        for line in section.splitlines():
+            if "incomplete packet" in line:
+                warnings.append(f"{name}: incomplete packet")
+            elif line.startswith(("Error reading packet:", "Dropped ", "WARNING:", "ERROR:")):
+                warnings.append(f"{name}: {line}")
+    return dict(sequence=maps, screenshot=image.relative_to(stage).as_posix(),
+                screenshot_sha256=sha256_file(image), warnings=warnings)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--engine", type=Path, required=True)
     parser.add_argument("--bin-dir", type=Path, required=True)
-    parser.add_argument("--mode", choices=["all", "sp", "coop", "dm", "bots"], default="all")
+    parser.add_argument("--mode", choices=["all", "sp", "coop", "dm", "bots", *SCENES], default="all")
     parser.add_argument("--skill", type=int, choices=range(4), default=1)
     parser.add_argument("--map", help="Run only this map in the selected mode")
     args = parser.parse_args()
-    if args.map and args.mode == "all":
-        parser.error("Choose a single --mode with --map")
+    if args.map and (args.mode == "all" or args.mode in SCENES):
+        parser.error("Choose sp, coop, dm or bots with --map")
     reports = ROOT / ".install" / "runtime-reports"
     reports.mkdir(parents=True, exist_ok=True)
     home = Path(tempfile.mkdtemp(prefix="fntech2-", dir=reports))
@@ -202,6 +263,17 @@ def main() -> None:
     print(f"fnTech2 test home: {home}", flush=True)
     try:
         result["package"] = unpack(args.archive, home)
+        if args.mode in SCENES:
+            exe = args.bin_dir.resolve() / "fntech2.exe"
+            info = result["runs"][args.mode] = {"engine_sha256": sha256_file(exe)}
+            log = start_client(home, args.engine.resolve(), exe, scene_commands(args.mode, args.skill),
+                               info, verify=True, timeout=420)
+            info.update(check_scene(log, stage, args.mode))
+            print(" -> ".join(info["sequence"]), flush=True)
+            for warning in info["warnings"]:
+                print(warning, flush=True)
+            result["passed"] = True
+            return
         db = json.loads((stage / "mapdb.json").read_text(encoding="utf-8"))
         all_maps = [r["bsp"] for r in db["maps"] if r.get("dm")]
         campaign = [r["bsp"] for r in db["maps"] if r.get("dm") and r.get("sp") and r.get("coop")]

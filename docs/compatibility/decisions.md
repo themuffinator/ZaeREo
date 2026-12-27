@@ -2235,6 +2235,12 @@ record.
   KEX keeps D-046's separate `-window` requirement. Existing imports can be
   staged without changing them. Rebuild both PAKs and keep player files.
   Stable publication still requires D-048 evidence and human approval.
+- **Cinematic evidence** — Use separate, windowed runs for the intro, direct
+  start and outro. The [scene tests](../../tests/runtime/test_fntech2.py)
+  require the expected transitions and a finished frame. The [run summary](../audits/fntech2.json)
+  records decoder diagnostics even when a handoff succeeds. Preserve the
+  source movies. Starting the outro directly cannot verify the boss trigger,
+  white fade or return to the menu.
 - **Importer kit** — The [completion script](../../tools/complete_importer_kit.ps1)
   checks every destination and validates the assembled mod in a private
   folder before copying any runtime files. Previously, a conflict on the last

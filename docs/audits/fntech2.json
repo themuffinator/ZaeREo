@@ -4,7 +4,7 @@
     "client": "82d23ef2c93e2ec9328a1c7bff1648a9c0869acb4a2b04a55ff65b0fc7cc5852",
     "dedicated": "6e49b5f76eb2d6dda0d8829af5ee8ff3bbdc80b7d3c8f5e6408ea7f7c0cdd71a"
   },
-  "game_dll_sha256": "c3702fb97e87225671fb6d1f2a9df50608cc51c1fcb6fe2bb2e80dfcc81b8f3c",
+  "game_dll_sha256": "2dfeb8fb18502fac69273a07f0bb71378c2f51909d619cf12a6250572bb4d4f4",
   "maps": {
     "zbase1": {
       "coop_server_loaded": true,
@@ -211,9 +211,53 @@
     }
   },
   "profile": "q2re",
+  "scenes": {
+    "runs": {
+      "direct": {
+        "screenshot": "screenshots/zaero_start.png",
+        "screenshot_sha256": "e5984bcd82d395f796bb2c6c5e0eea61f525ef430e3dbd12139f75cf2ad2ef86",
+        "sequence": [
+          "zbase1"
+        ],
+        "warnings": []
+      },
+      "intro": {
+        "screenshot": "screenshots/zaero_start.png",
+        "screenshot_sha256": "e9523b1cab8438ac6650bda9c50b0d92fa232bc176f78c643153a35d9c829f09",
+        "sequence": [
+          "elogo.cin",
+          "intro.cin",
+          "zlogo.cin",
+          "zbase1"
+        ],
+        "warnings": [
+          "elogo.cin: Dropped 1 video frames",
+          "elogo.cin: incomplete packet",
+          "intro.cin: Dropped 2 video frames",
+          "intro.cin: Error reading packet: Invalid data found when processing input",
+          "zlogo.cin: Dropped 1 video frames",
+          "zlogo.cin: Error reading packet: Invalid data found when processing input"
+        ]
+      },
+      "outro": {
+        "screenshot": "screenshots/zaero_victory.png",
+        "screenshot_sha256": "77e173b5bad8fbaee3ef0c2ca0cb01b89c8a12a569bc89982b674a22e34a27bb",
+        "sequence": [
+          "outro.cin",
+          "victory.pcx"
+        ],
+        "warnings": [
+          "outro.cin: Dropped 3 video frames",
+          "outro.cin: Error reading packet: Invalid data found when processing input"
+        ]
+      }
+    },
+    "tested_archive_sha256": "743b5ba90756511b51a318fcdd4a94f7592c29bf4a95e70f8bee7adc6318f2db"
+  },
   "schema_version": 1,
-  "scope": "Single-player entry and reload, dedicated server loads and arena bot entry only",
+  "scope": "Single-player entry and reload, dedicated server loads and arena bot entry. Direct startup and cinematic handoffs were tested separately. Campaign completion remains unverified.",
+  "source_commit": "18c54cb3a09ae6988fb43af69641f03fd5d312cd",
   "sv_fps": 40,
-  "tested_archive_sha256": "f3c583a2d8dc3b53cfef6707b3af4fbcaa79b9ef618dfd9a9b09cc826d58589e",
-  "working_tree_dirty": true
+  "tested_archive_sha256": "cc80be584c39fe7939924b7fad31222044d332b9c1ecc7ecd949b8e59bcfe460",
+  "working_tree_dirty": false
 }

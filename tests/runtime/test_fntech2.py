@@ -12,7 +12,9 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from play_fntech2 import campaign_script, start_client, windowed
-from run_fntech2 import check_log, commands, unpack, validate_save
+from run_fntech2 import check_log, check_scene, commands, scene_commands, unpack, validate_save
+from summarize_fntech2 import check_window
+from zaero_material_assets import encode_png_rgba
 
 
 class FnTech2Tests(unittest.TestCase):
@@ -31,6 +33,47 @@ class FnTech2Tests(unittest.TestCase):
         probe = commands(["zbase1"], 1)
         self.assertLess(probe.index("set game zaereo"), probe.index("map zbase1"))
         self.assertLess(probe.index("save check_zbase1"), probe.index("load check_zbase1"))
+
+    def test_cinematic_modes_use_the_player_entry_points(self):
+        self.assertEqual(scene_commands("intro", 3), campaign_script(3, False, True))
+        self.assertEqual(scene_commands("direct", 2), campaign_script(2, True, True))
+        end = scene_commands("outro", 1)
+        self.assertIn('gamemap "outro.cin+victory.pcx"', end)
+        self.assertLess(end.index("cl_changemapcmd"), end.index("gamemap"))
+
+    def test_outro_requires_playback_transition_and_a_finished_frame(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            stage = Path(tmp) / "zaereo"
+            log = f"""Game profile: q2re (test)
+ZAEREO_VERIFIED
+Loaded game library from {stage / "game_x64.dll"}
+Game API version: 2023
+SpawnServer: outro.cin
+Input #0, idcin, from 'video/outro.cin':
+Error reading packet: Invalid data found when processing input
+SpawnServer: victory.pcx
+ZAEREO_COMPLETE
+==== ShutdownGame ====
+"""
+            with self.assertRaises(FileNotFoundError):
+                check_scene(log, stage, "outro")
+            for missing in ("victory.pcx", "Input #0", "ZAEREO_VERIFIED", "ZAEREO_COMPLETE"):
+                with self.subTest(missing=missing), self.assertRaises(ValueError):
+                    check_scene(log.replace(missing, ""), stage, "outro")
+            frame = stage / "screenshots/zaero_victory.png"
+            frame.parent.mkdir(parents=True)
+            frame.write_bytes(encode_png_rgba(1, 1, bytes(4)))
+            case = check_scene(log, stage, "outro")
+            self.assertEqual(case["sequence"], ["outro.cin", "victory.pcx"])
+            self.assertEqual(case["warnings"], ["outro.cin: Error reading packet: Invalid data found when processing input"])
+            with self.assertRaises(ValueError):
+                check_scene(log + "invalid worldspawn\n", stage, "outro")
+
+    def test_summary_rejects_unsafe_or_missing_window_evidence(self):
+        check_window({"exit": 0, "window": ["0x16cf0000"]})
+        for styles in ([], ["0x80000000"], ["0x16cf0000", "0x80000000"]):
+            with self.assertRaises(ValueError):
+                check_window({"exit": 0, "window": styles})
 
     def test_popup_aborts_before_mod_selection_and_unrelated_windows_are_untouched(self):
         with tempfile.TemporaryDirectory() as root:

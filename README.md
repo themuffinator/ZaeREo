@@ -47,7 +47,7 @@ in that ZIP before starting the launcher.
 
 | Area | Evidence | Still to check |
 | --- | --- | --- |
-| Single player | The original intro reaches `zbase1`. Each campaign BSP loads directly, saves and reloads at 40 Hz. | Objectives, backtracking, inventory carried between units, boss fight and ending |
+| Single player | Both the intro and direct start reach `zbase1`. All 14 maps load, save and reload at 40 Hz. Playing the outro directly reaches the victory card. | Objectives, backtracking, inventory carried between units, boss fight, fade and return to the menu |
 | Co-op | The dedicated server loads all 14 maps. | Multiple players, respawn, reconnect and shared progress |
 | Deathmatch | The server loads all 20 maps. The optional arena package loads six NAV3 files with two bots per arena. | Route quality, matches with human players and every individual spawn |
 | HUD | fnTech2 renders the weapon and item wheels using Zaero art. | Split-screen isolation and controller selection |

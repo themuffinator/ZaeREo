@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory = $true)][string]$Archive,
     [string]$FnTech2Bin = "",
     [string]$EngineRoot = "",
-    [ValidateSet("all", "sp", "coop", "dm", "bots")][string]$Mode = "all",
+    [ValidateSet("all", "sp", "coop", "dm", "bots", "intro", "direct", "outro")][string]$Mode = "all",
     [ValidateRange(0, 3)][int]$Skill = 1,
     [string]$Map = ""
 )
