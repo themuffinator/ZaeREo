@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -64,6 +65,50 @@ if ($failed) {{ exit 2 }}
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(shutil.which("pwsh"), "PowerShell 7 is not installed")
+    def test_package_runs_discovery_with_a_single_python_path_or_launcher(self) -> None:
+        # Exercise the packager's real command with a tiny suite. Calling the
+        # entire packager here would recursively run this test.
+        command = r"""
+$ErrorActionPreference = "Stop"
+$ast = [System.Management.Automation.Language.Parser]::ParseFile(
+    (Resolve-Path tools/package_windows.ps1).Path, [ref]$null, [ref]$null
+)
+$helper = $ast.Find({param($n)
+    $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+    $n.Name -eq "Invoke-PythonTool"
+}, $true)
+. ([scriptblock]::Create($helper.Extent.Text))
+$discovery = $ast.Find({param($n)
+    $n -is [System.Management.Automation.Language.CommandAst] -and
+    $n.Extent.Text -match '\bunittest\b'
+}, $true)
+$run = [scriptblock]::Create($discovery.Extent.Text)
+$workspacePath = $env:TEST_WORKSPACE
+$python = $env:TEST_PYTHON
+& $run
+$python = @($env:TEST_PYTHON, "-B")
+& $run
+"""
+        with tempfile.TemporaryDirectory(prefix="package tests ") as tmp:
+            tests = Path(tmp) / "tests"
+            tests.mkdir()
+            (tests / "test_probe.py").write_text(
+                "import unittest\nclass Probe(unittest.TestCase):\n    def test_probe(self): pass\n",
+                encoding="utf-8",
+            )
+            result = subprocess.run(
+                ["pwsh", "-NoLogo", "-NoProfile", "-Command", command],
+                cwd=ROOT,
+                env={**os.environ, "TEST_PYTHON": sys.executable, "TEST_WORKSPACE": tmp},
+                text=True,
+                capture_output=True,
+                timeout=30,
+            )
+        output = result.stdout + result.stderr
+        self.assertEqual(result.returncode, 0, output)
+        self.assertEqual(output.count("Ran 1 test in"), 2, output)
 
     def test_importer_kit_package_whatif_is_non_mutating(self) -> None:
         pwsh = shutil.which("pwsh")

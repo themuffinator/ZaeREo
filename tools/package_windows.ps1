@@ -382,10 +382,9 @@ if (-not (Test-Path -LiteralPath $vcpkgInstalledPath -PathType Container)) {
 
 if (-not $SkipTests) {
     Invoke-PythonTool $python $checkProjectTool @()
-    $pythonCommand = $python[0]
-    $pythonPrefix = @($python | Select-Object -Skip 1)
-    & $pythonCommand @pythonPrefix -m unittest discover -s (Join-Path $workspacePath "tests") -v
-    if ($LASTEXITCODE -ne 0) { throw "Unit tests failed with exit code $LASTEXITCODE." }
+    Invoke-PythonTool -PythonCommand $python -Script "-m" -Arguments @(
+        "unittest", "discover", "-s", (Join-Path $workspacePath "tests"), "-v"
+    )
     & $verifyBinaryTool -BinaryPath $binaryPath
     if ($LASTEXITCODE -ne 0) { throw "Binary export verification failed with exit code $LASTEXITCODE." }
 }

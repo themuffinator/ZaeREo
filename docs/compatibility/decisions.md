@@ -2227,7 +2227,9 @@ record.
 - **Verification and migration** — [Package checks](../../tests/content/test_full_package.py),
   [launcher tests](../../tests/runtime/test_fntech2.py) and
   [installer tests](../../tests/runtime/test_managed_install.py) cover the
-  new surfaces. The [fnTech2 runs](map-matrix.md) exercise its API 2023
+  new surfaces. The [packager regression test](../../tests/release/test_release_tooling.py)
+  runs test discovery with both a single Python path and a launcher prefix.
+  The [fnTech2 runs](map-matrix.md) exercise its API 2023
   profile. This engine uses `vid_fullscreen 0` before startup. The launcher
   observes a captioned, non-popup window before it supplies any mod command.
   KEX keeps D-046's separate `-window` requirement. Existing imports can be
