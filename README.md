@@ -59,14 +59,13 @@ the current launch checks. See the [compatibility matrix](docs/compatibility/fea
 
 ## Build and verify
 
-Use Windows x64, Visual Studio C++ Build Tools, PowerShell 7, Python 3.11+,
-Git LFS and vcpkg. Copy [.zaereo.local.example.json](.zaereo.local.example.json)
+Use Windows x64, Visual Studio C++ Build Tools, PowerShell 7, Python 3.11+
+and vcpkg. Copy [.zaereo.local.example.json](.zaereo.local.example.json)
 to `.zaereo.local.json` for local paths. Leave the content fields empty to
 use the tracked bundle. The tools also recognize `FNTECH2_BIN`,
 `Q2RERELEASE_ENGINE_ROOT` and `VCPKG_ROOT`.
 
 ~~~powershell
-git lfs pull
 ./tools/bootstrap.ps1
 python tools/prepare_content.py
 ./tools/package_windows.ps1

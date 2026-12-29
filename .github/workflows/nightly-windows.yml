@@ -20,12 +20,11 @@ jobs:
         mode: [asset-full, importer-kit]
 
     steps:
-      - name: Check out main with the tracked LFS content
+      - name: Check out main with the tracked content
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: main
           fetch-depth: 0
-          lfs: true
           persist-credentials: false
 
       - name: Set up Python

@@ -230,7 +230,7 @@ def audit_paths(
                 continue
             violations.append({
                 "code": "media-mismatch", "path": normalized,
-                "detail": "bytes differ from the approved asset identity; check Git LFS",
+                "detail": "bytes differ from the approved asset identity",
             })
 
         if lower_parts & FORBIDDEN_DIRECTORIES:

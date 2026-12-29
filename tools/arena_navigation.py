@@ -93,7 +93,7 @@ def validate(content: Path) -> dict[str, dict[str, int]]:
     for name in ARENAS:
         data = (OVERLAY / f"{name}.nav").read_bytes()
         if {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()} != expected[name]:
-            raise ValueError(f"{name}: navigation identity mismatch. Check git lfs pull.")
+            raise ValueError(f"{name}: navigation identity mismatch. Check content/arena-navigation against manifest.json.")
         bsp = parse_bsp_entity_lump((content / "maps" / f"{name}.bsp").read_bytes())
         starts = [tuple(map(float, ent["origin"].split())) for ent in map(dict, bsp.entities)
                   if ent["classname"] == "info_player_deathmatch"]

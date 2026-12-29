@@ -27,7 +27,6 @@ if (-not (Test-Path $manifestPath)) {
 }
 
 $git = Resolve-CommandPath "git"
-$gitLfs = Resolve-CommandPath "git-lfs"
 $python = Resolve-CommandPath "python"
 
 $pythonVersion = & $python -c "import sys; print('.'.join(map(str, sys.version_info[:3])))"
@@ -61,7 +60,6 @@ $installRoot = Join-Path $workspacePath "vcpkg_installed"
 Write-Host "ZaeREo bootstrap environment"
 Write-Host "  Workspace : $workspacePath"
 Write-Host "  Git       : $git"
-Write-Host "  Git LFS   : $gitLfs"
 Write-Host "  Python    : $python ($pythonVersion)"
 Write-Host "  MSBuild   : $msbuild"
 Write-Host "  vcpkg     : $vcpkgRoot"

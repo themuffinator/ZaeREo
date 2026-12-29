@@ -12,7 +12,7 @@ content, build logic, or compatibility records.
 ## Set up
 
 The supported first environment is Windows 10/11 x64 with Visual Studio 2022
-Desktop C++ Build Tools, PowerShell 7, Python 3.11+, Git LFS, vcpkg, Quake II
+Desktop C++ Build Tools, PowerShell 7, Python 3.11+, vcpkg, Quake II
 Rerelease, and—optionally, for rebuilding the content pack from its original
 files—an existing Zaero installation.
 
@@ -96,9 +96,9 @@ extensions are outside the 1.0 baseline unless approved in decisions.md.
 ## Assets and generated files
 
 The Zaero source and assets are GPL-released, so the ported content is
-redistributable and is bundled into `asset-full` releases. Large binary media is
-tracked via Git LFS; keep the original authors' credits and notices intact
-whenever you touch ported content. Do not commit legacy
+redistributable and is bundled into `asset-full` releases. Binary media is
+stored as regular binary Git blobs; keep the original authors' credits and
+notices intact whenever you touch ported content. Do not commit legacy
 `gamex86.dll`/`gamei386.so` binaries, the destructive original `default.cfg`, or
 legacy saves/demos — those are excluded for engine-compatibility and safety
 reasons, not licensing. Importer tests may use synthetic fixtures or locally

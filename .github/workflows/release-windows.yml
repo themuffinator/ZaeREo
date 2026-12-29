@@ -49,13 +49,12 @@ jobs:
       matrix:
         mode: [asset-full, importer-kit]
     steps:
-      - name: Check out requested tag with the tracked LFS content
+      - name: Check out requested tag with the tracked content
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
         with:
           ref: refs/tags/${{ needs.validate_dispatch.outputs.stable_tag }}
           fetch-depth: 0
           fetch-tags: true
-          lfs: true
           persist-credentials: false
 
       - name: Set up Python

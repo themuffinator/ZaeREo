@@ -20,8 +20,9 @@ environment variables, or ignored local configuration.
 The [checked-in manifest](../../content/zaero-asset-manifest.json) lists 952
 original files and 137 derived PNGs. The [original inventory](../audits/assets.json)
 also records non-runtime entries, including the old FTP log. The portable
-bundle excludes that log and other files rejected by the importer. Git LFS
-holds the binary files. The `maps.lst` bytes retain the original line endings.
+bundle excludes that log and other files rejected by the importer. Regular
+binary Git blobs hold the tracked media files (no Git LFS required). The
+`maps.lst` bytes retain the original line endings.
 
 The separate [arena manifest](../../content/arena-navigation/manifest.json)
 identifies the six NAV3 graphs by size and hash. They are optional and never

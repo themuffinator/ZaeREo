@@ -16,17 +16,17 @@
 *.zip binary
 *.7z binary
 
-# Zaero's GPL-released source assets are stored through Git LFS.
+# Zaero's GPL-released source assets are stored as regular binary Git blobs.
 # Generated PAK/ZIP artifacts remain ignored and must not be committed.
-*.bsp filter=lfs diff=lfs merge=lfs -text
-*.cin filter=lfs diff=lfs merge=lfs -text
-*.md2 filter=lfs diff=lfs merge=lfs -text
-*.sp2 filter=lfs diff=lfs merge=lfs -text
-*.wal filter=lfs diff=lfs merge=lfs -text
-*.pcx filter=lfs diff=lfs merge=lfs -text
-*.tga filter=lfs diff=lfs merge=lfs -text
-*.wav filter=lfs diff=lfs merge=lfs -text
-*.ogv filter=lfs diff=lfs merge=lfs -text
-content/zaero/**/*.png filter=lfs diff=lfs merge=lfs -text
+*.bsp binary
+*.cin binary
+*.md2 binary
+*.sp2 binary
+*.wal binary
+*.pcx binary
+*.tga binary
+*.wav binary
+*.ogv binary
+content/zaero/**/*.png binary
 content/zaero/maps.lst binary
-content/arena-navigation/*.nav filter=lfs diff=lfs merge=lfs -text
+content/arena-navigation/*.nav binary

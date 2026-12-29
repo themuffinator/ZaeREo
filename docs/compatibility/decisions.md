@@ -14,7 +14,7 @@ record.
 | D-001 | Product/game directory | ACTIVE | ZaeREo / zaereo | Only with an install migration plan |
 | D-002 | Rerelease baseline | ACTIVE | Pin official commit `8dc1fc9794c01ece06881e703851b768fb3994de`, whose `rerelease/` subtree exactly matches all supplied bytes | Any proposed upstream refresh |
 | D-003 | Source/media distribution | ACTIVE | Zaero source and assets are GPL-released; redistribute code and media under the GPL with notices and credits preserved; publishing a release is a human-approved step | When the license terms of an input change |
-| D-004 | Git binary strategy | ACTIVE | Track GPL Zaero source binaries via Git LFS; never commit generated PAKs/ZIPs/DLLs/stages | Before hosting-quota changes |
+| D-004 | Git binary strategy | ACTIVE | Store GPL Zaero source binaries as regular binary Git blobs (no Git LFS); never commit generated PAKs/ZIPs/DLLs/stages | If any single asset approaches 50 MB or churns frequently |
 | D-005 | Compatibility bug policy | ACTIVE | Parity first; tested FIX for safety/undefined behavior | Per quirk |
 | D-006 | Rerelease co-op defaults | OPEN | Decide from all-map tests | Before Phase 5 |
 | D-007 | Flare blend compensation | INTERIM | Preserve historical behavior and zdmflags opt-out | Phase 4 and before 1.0 |
@@ -139,21 +139,28 @@ record.
 
 ## D-004 — Git binary strategy
 
-- **Status/date/owner:** ACTIVE; 2026-07-13; repository maintainers.
-- **Context:** Zaero's binary media is GPL and large; generated PAKs/ZIPs are
-  reproducible outputs rather than source.
+- **Status/date/owner:** ACTIVE (revised 2026-12-29); 2026-07-13; repository maintainers.
+- **Context:** Zaero's binary media is GPL and immutable (1,095 tracked binary
+  files totaling ~152 MB uncompressed, largest file `intro.cin` at 47.51 MB —
+  all under GitHub's 50 MB warning and 100 MB limit); generated PAKs/ZIPs are
+  reproducible outputs rather than source. GitHub Free's 1 GB/month LFS
+  bandwidth quota exhausts in ~6 CI runs or clones.
 - **Decision:** Store the GPL Zaero source binaries (canonical BSP/model/texture/
-  sound/cinematic files) in Git LFS. Never put generated PAKs, ZIPs, DLLs, PDBs,
-  or stages in Git or LFS — regenerate them from source at pack time.
-- **Alternatives:** Normal Git blobs or source PAKs, rejected for history size,
-  hosting limits, provenance, and irreproducible layering; keep media out of the
-  repo and rely on the importer only, remains a valid `importer-kit` path but is
-  no longer the only option now that the content is GPL.
-- **Behavioral impact:** The tracked content builds the shipped `pak0.pak`;
-  releases regenerate the PAK from a manifest.
+  sound/cinematic files and optional arena NAV3 graphs) directly as regular
+  `binary` Git blobs (matching sibling REBLIVION) without Git LFS. Never put
+  generated PAKs, ZIPs, DLLs, PDBs, or stages in Git — regenerate them from
+  source at pack time.
+- **Alternatives:** Git LFS, rejected due to GitHub Free's 1 GB/month LFS
+  bandwidth cap breaking CI checkouts and contributor clones for static 1998
+  media; keep media out of the repo and rely on the importer only, remains a
+  valid `importer-kit` path alongside the tracked bundle.
+- **Behavioral impact:** Cloning and GitHub Actions checkouts require no
+  `git-lfs` tool and consume zero LFS bandwidth; releases still regenerate
+  `pak0.pak` and `pak1.pak` deterministically from the verified manifest.
 - **Evidence:** Package sizes/hashes in ASSET_SOURCES.md and roadmap Section 7.
 - **Tests/migration:** Attributes/ignore checks, repository-object allowlist,
-  deterministic package comparison. Revisit before hosting-quota changes.
+  deterministic package comparison, and workflow assertions verifying `lfs: true`
+  is absent. Revisit if any asset approaches 50 MB or begins churning frequently.
 
 ## D-005 — Compatibility and defect policy
 

@@ -343,7 +343,7 @@ class ReleaseSurfaceTests(unittest.TestCase):
             self.assertIn("-DistributionMode ${{ matrix.mode }}", workflow)
             self.assertNotIn("ZAERO_LEGACY_ROOT", workflow)
             self.assertNotIn("local-full", workflow)
-            self.assertIn("lfs: true", workflow)
+            self.assertNotIn("lfs: true", workflow)
         self.assertNotIn("publish_release", nightly)
         self.assertNotIn("push:", stable)
         self.assertIn("validate_dispatch:", stable)
@@ -383,7 +383,7 @@ class ReleaseSurfaceTests(unittest.TestCase):
         # schedule auto-fire), and it runs the packager + real publisher.
         publisher = all_workflows[publisher_name]
         self.assertIn("contents: write", publisher)
-        self.assertIn("lfs: true", publisher)
+        self.assertNotIn("lfs: true", publisher)
         self.assertIn("workflow_dispatch:", publisher)
         self.assertNotIn("\n  push:", publisher)
         self.assertNotIn("\n  schedule:", publisher)

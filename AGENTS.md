@@ -20,7 +20,7 @@ behavior as live-compatible.
 ## Normal workflow
 
 The supported first environment is Windows 10/11 x64, Visual Studio 2022 C++
-Build Tools, PowerShell 7, Python 3.11+, Git LFS, vcpkg, Quake II Rerelease,
+Build Tools, PowerShell 7, Python 3.11+, vcpkg, Quake II Rerelease,
 and—optionally, when rebuilding the content pack from its original files—an
 existing Zaero installation.
 
@@ -34,7 +34,7 @@ warning-only aliases for the read-only engine/data root, never for a writable
 install destination. Bootstrap and build both accept `-VcpkgRoot` and otherwise
 resolve `VCPKG_ROOT`, `vcpkgRoot`, or a `vcpkg` command on `PATH` in that order.
 
-For the full Windows package, use `git lfs pull`, `python tools/prepare_content.py`
+For the full Windows package, use `python tools/prepare_content.py`
 and `./tools/package_windows.ps1`. Run `./tools/run_fntech2.ps1 -Archive <ZIP>`
 for windowed fnTech2 checks. Set `FNTECH2_BIN` or `fnTech2Bin` when the x64
 binary directory cannot be discovered. fnTech2 uses `vid_fullscreen 0` before
@@ -145,8 +145,8 @@ repository/source/CI/release channels to their licenses; publication of a
 release still waits on maintainer approval of a draft. Preserve
 pak0 < pak1 < pak2 precedence.
 Generated PAKs, ZIPs, stages, and compiler output do not belong in Git;
-regenerate them. Binary Zaero media is tracked via Git LFS. Do not treat LFS as a
-home for generated packages.
+regenerate them. Binary Zaero media is stored directly as regular binary Git
+blobs (no Git LFS required).
 
 Do not edit generated build/, .install/, dist/, vcpkg_installed/, packaged
 archives, or generated audit scratch files. Regenerate an owned artifact through
