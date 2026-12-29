@@ -6,16 +6,50 @@ begin.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
-- A full Windows x64 mod package with the original campaign, all six arenas,
-  four cinematics and Zaero's nine wheel icons in both states.
-- A windowed fnTech2 launcher and a package runner that checks single-player
-  saves, dedicated server starts and optional arena navigation.
-- Separate TrenchBroom, NetRadiant-Custom and VibeRadiant add-ons.
-- Managed developer updates now check conflicts before touching files and
-  preserve player settings and saves. The episode starts with a clean inventory,
-  and empty movie scenes no longer trigger map metadata warnings.
+- Full Windows x64 `asset-full` mod package bundling all 14 campaign maps, all
+  six deathmatch arenas, four cinematics, glow maps, and Zaero's nine weapon/item
+  wheel icons in both states.
+- Windowed fnTech2 (`q2re` profile) launcher (`play_fntech2.py`) and automated
+  package verification runner (`tools/run_fntech2.ps1`) verifying single-player
+  direct starts, cinematic handoffs, 40 Hz JSON saves/reloads across all 14
+  campaign maps and skills 0–3, dedicated co-op/deathmatch server loads across
+  all 20 maps, and optional NAV3 bot navigation across all six arenas (`zdm1`–`zdm6`).
+- Optional `-arenas` Windows x64 package overlay adding validated NAV3 bot
+  navigation graphs for all six deathmatch arenas.
+- Separate level-design editor add-ons (`zaereo-leveldesign-v0.2.0.zip`) for
+  TrenchBroom, NetRadiant-Custom, and VibeRadiant with synchronized base and
+  Zaero FGD definitions.
+- Decompiled Zaero map sources under `src/maps/zaero/` covering all 20 maps.
+- Verified tracked Zaero content bundle stored directly as regular binary Git
+  blobs (dropping Git LFS to eliminate GitHub Free bandwidth limits and the
+  `git-lfs` prerequisite).
+
+### Fixed & Changed
+
+- Fixed `monster_handler` save crash and Visor camera-name overlay.
+- Hardened `tools/complete_importer_kit.ps1` to check destination conflicts and
+  validate the assembled mod in a private stage before modifying player files,
+  preserving settings and saves and directing players to fnTech2.
+- Clean campaign startup inventory and suppression of false map metadata
+  warnings on empty `.cin`/`.pcx` cinematic scenes.
+- Updated packaging and Windows CI workflows to run test discovery via the
+  shared PowerShell Python helper and initialize pinned vcpkg cleanly.
+
+### Known limitations (v0.2.0)
+
+- Development build: direct starts, 40 Hz JSON saves/reloads, dedicated server
+  loads, cinematic transitions, and arena NAV3 bot joins are verified in fnTech2
+  (`docs/audits/fntech2.json`), while a full end-to-end campaign playthrough
+  (objectives, unit backtracking, boss fight/fade/menu return, multi-client
+  co-op/DM, split-screen isolation, and KEX v2 launch reruns) remains pending.
+
+## [0.1.0] - 2026-07-16
+
+### Added
 
 - Evidence-based Zaero-to-Rerelease port roadmap.
 - Contributor, security, provenance, compatibility, decision, issue-template,
